@@ -62,10 +62,7 @@ async def shrink_concurrency(
             if failed:
                 mid_hits += 1
                 mid_detail = detail
-            # Early stop if we already have >= 2 confirmations.
-            if mid_hits >= 2:
-                break
-        if mid_hits >= 1:
+        if mid_hits >= 2 or (mid_hits and best_hits < 2):
             best_n = mid
             best_hits = mid_hits
             best_detail = mid_detail

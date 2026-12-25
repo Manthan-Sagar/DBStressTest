@@ -25,6 +25,7 @@ from dbcheck.runtime.docker_pg import (
     set_auto_explain_min_duration,
 )
 from dbcheck.suites.flow_executor import (
+    check_status,
     diff_pg_stat_statements,
     execute_step,
     resolve_template,
@@ -109,7 +110,7 @@ async def run_s2_scale_explain(
                     if step.attack.mode == "dual_limit"
                     else resolved_path
                 )
-                await client.request(step.method, warm_path, headers=headers)
+                check_status(step, await client.request(step.method, warm_path, headers=headers))
 
                 if step.attack.mode == "dual_limit":
                     small_n = step.attack.small_limit
@@ -121,7 +122,7 @@ async def run_s2_scale_explain(
 
                     # Small limit measurement
                     b_small = snapshot_pg_stat_statements(dsn)
-                    await client.request(step.method, small_path, headers=headers)
+                    check_status(step, await client.request(step.method, small_path, headers=headers))
                     a_small = snapshot_pg_stat_statements(dsn)
                     q_small, _, _, _ = diff_pg_stat_statements(b_small, a_small)
 
@@ -129,14 +130,14 @@ async def run_s2_scale_explain(
                     latencies: list[float] = []
                     b_large = snapshot_pg_stat_statements(dsn)
                     t0 = time.perf_counter()
-                    resp_large = await client.request(step.method, large_path, headers=headers)
+                    resp_large = check_status(step, await client.request(step.method, large_path, headers=headers))
                     latencies.append((time.perf_counter() - t0) * 1000.0)
                     a_large = snapshot_pg_stat_statements(dsn)
                     q_large, shared_large, temp_large, per_q = diff_pg_stat_statements(b_large, a_large)
 
                     for _ in range(2):
                         t1 = time.perf_counter()
-                        await client.request(step.method, large_path, headers=headers)
+                        check_status(step, await client.request(step.method, large_path, headers=headers))
                         latencies.append((time.perf_counter() - t1) * 1000.0)
 
                     # Capture EXPLAIN JSON plans via auto_explain
@@ -217,7 +218,7 @@ async def run_s2_scale_explain(
                     latencies = []
                     before = snapshot_pg_stat_statements(dsn)
                     t0 = time.perf_counter()
-                    await client.request(step.method, resolved_path, headers=headers)
+                    check_status(step, await client.request(step.method, resolved_path, headers=headers))
                     latencies.append((time.perf_counter() - t0) * 1000.0)
                     after = snapshot_pg_stat_statements(dsn)
                     q_count, shared_b, temp_b, _ = diff_pg_stat_statements(before, after)

@@ -81,6 +81,14 @@ def _convert_pg_params(sql_text: str, params: list[Any]) -> tuple[str, list[Any]
     return converted, ordered
 
 
+def check_status(step: FlowStep, response: httpx.Response) -> httpx.Response:
+    if response.status_code not in step.expect_status:
+        raise RuntimeError(
+            f"{step.id}: expected HTTP {step.expect_status}, got {response.status_code}"
+        )
+    return response
+
+
 async def execute_step(
     client: httpx.AsyncClient,
     step: FlowStep,
@@ -104,6 +112,7 @@ async def execute_step(
         kwargs["json"] = body
     resp = await client.request(step.method, str(path), **kwargs)
 
+    check_status(step, resp)
     if step.extract and resp.status_code < 400:
         try:
             payload = resp.json()

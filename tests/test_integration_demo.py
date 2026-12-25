@@ -14,13 +14,16 @@ DEMO_APP = ROOT / "demo-app"
 
 
 def _docker_available() -> bool:
-    res = subprocess.run(
-        ["docker", "info", "--format", "{{.ServerVersion}}"],
-        capture_output=True,
-        text=True,
-        timeout=10,
-        check=False,
-    )
+    try:
+        res = subprocess.run(
+            ["docker", "info", "--format", "{{.ServerVersion}}"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            check=False,
+        )
+    except (FileNotFoundError, subprocess.TimeoutExpired):
+        return False
     return res.returncode == 0
 
 
@@ -41,7 +44,7 @@ def test_demo_app_detects_all_six_bugs() -> None:
     assert "wallets" in brief
     assert (DEMO_APP / "dbcheck.flows.json").is_file()
 
-    # Run all 4 suites against demo-app with 2000 root rows (~28k total, 8k orders).
+    # Run all 4 suites against demo-app with 2000 root rows (42,200 total, 8k orders).
     run_res = subprocess.run(
         [
             sys.executable,
@@ -62,11 +65,14 @@ def test_demo_app_detects_all_six_bugs() -> None:
         check=False,
     )
     assert run_res.returncode == 1, f"expected findings exit 1, got {run_res.returncode}:\n{run_res.stdout}\n{run_res.stderr}"
+    assert run_res.stdout.strip(), run_res.stderr[-1500:]
     packet = json.loads(run_res.stdout)
     assert packet["status"] == "FAIL"
     classes = {b["id"].rsplit("_", 1)[0] for b in packet["bugs"]}
     assert "lost_update" in classes
     assert "deadlock_40p01" in classes
+    deadlock = next(b for b in packet["bugs"] if b["id"].startswith("deadlock_40p01_"))
+    assert "PostgreSQL deadlock evidence" in deadlock["evidence"]
     assert "n_plus_one" in classes
     assert "seq_scan_missing_index" in classes
     assert "idle_in_tx_leak" in classes

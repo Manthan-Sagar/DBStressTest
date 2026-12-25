@@ -12,7 +12,7 @@ import psycopg
 
 from dbcheck.analyze.fingerprint import make_finding_id, normalize_sql
 from dbcheck.config.schema import Finding, FlowSpec, ThresholdsConfig
-from dbcheck.suites.flow_executor import execute_step, resolve_template
+from dbcheck.suites.flow_executor import check_status, execute_step, resolve_template
 
 
 class ActivityObserver:
@@ -22,6 +22,7 @@ class ActivityObserver:
         self.dsn = dsn
         self.dbname = dbname
         self.interval_s = interval_s
+        self._error: Exception | None = None
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.idle_in_tx_samples: list[dict[str, Any]] = []
@@ -35,7 +36,11 @@ class ActivityObserver:
     def stop(self) -> None:
         self._stop.set()
         if self._thread is not None:
-            self._thread.join(timeout=2)
+            self._thread.join(timeout=4)
+            if self._thread.is_alive():
+                raise RuntimeError("Activity observer did not stop")
+            if self._error is not None:
+                raise RuntimeError("Activity observer failed") from self._error
 
     def _run(self) -> None:
         try:
@@ -83,8 +88,8 @@ class ActivityObserver:
                                     }
                                 )
                     time.sleep(self.interval_s)
-        except psycopg.Error:
-            pass
+        except Exception as exc:
+            self._error = exc
 
 
 async def run_s3_pool_locks(
@@ -118,7 +123,7 @@ async def run_s3_pool_locks(
                         kwargs: dict[str, Any] = {"headers": headers}
                         if body is not None and step.method in ("POST", "PUT", "PATCH"):
                             kwargs["json"] = body
-                        await client.request(step.method, resolved_path, **kwargs)
+                        check_status(step, await client.request(step.method, resolved_path, **kwargs))
                     await asyncio.sleep(max(1.2, step.attack.hold_ms / 1000.0))
                 finally:
                     observer.stop()

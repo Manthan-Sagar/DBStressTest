@@ -90,7 +90,7 @@ def start_app(
     env = {
         k: v
         for k, v in os.environ.items()
-        if k not in {"DATABASE_URL", "POSTGRES_URL", "PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD"}
+        if k.upper() not in {"PGHOSTADDR", "PGSERVICE", "DATABASE_URL", "POSTGRES_URL", "PGHOST", "PGPORT", "PGDATABASE", "PGUSER", "PGPASSWORD"}
     }
     env.update(
         {
@@ -108,7 +108,14 @@ def start_app(
         }
     )
     for k, v in app_cfg.env.items():
-        env[k] = v.replace("${PORT}", str(port)).replace("${DATABASE_URL}", dsn)
+        value = v.replace("${PORT}", str(port)).replace("${DATABASE_URL}", dsn)
+
+        if k.upper() in {"DATABASE_URL", "POSTGRES_URL", "PGHOST", "PGPORT", "PGDATABASE",
+                         "PGUSER", "PGPASSWORD", "PGHOSTADDR", "PGSERVICE", "HOST", "PORT"}:
+            if value != env.get(k.upper()):
+                raise ValueError(f"app.env cannot override managed setting {k}")
+            continue
+        env[k] = value
 
     popen_kwargs: dict[str, object] = {
         "cwd": str(repo_root),

@@ -219,6 +219,20 @@ def emit_log_marker(cfg: PostgresConfig, marker: str, dbname: str = "postgres") 
             cur.execute(f"DO $$ BEGIN RAISE LOG 'dbcheck_marker:{safe}'; END $$;")
 
 
+def log_segment(container_name: str, start_marker: str, end_marker: str, tail: int = 5000) -> str:
+    res = _run_cmd(["docker", "logs", "--tail", str(tail), container_name], timeout=15)
+    combined = f"{res.stdout}\n{res.stderr}"
+    start_token = f"dbcheck_marker:{start_marker}"
+    end_token = f"dbcheck_marker:{end_marker}"
+    start_idx = combined.rfind(start_token)
+    if start_idx == -1:
+        return ""
+    end_idx = combined.find(end_token, start_idx + len(start_token))
+    if end_idx == -1:
+        return ""
+    return combined[start_idx + len(start_token):end_idx]
+
+
 def read_logs_between_markers(
     container_name: str,
     start_marker: str,
@@ -226,16 +240,7 @@ def read_logs_between_markers(
     tail: int = 5000,
 ) -> list[dict[str, Any]]:
     """Extract auto_explain JSON plan documents logged between two markers."""
-    res = _run_cmd(["docker", "logs", "--tail", str(tail), container_name], timeout=15)
-    combined = f"{res.stdout}\n{res.stderr}"
-    start_token = f"dbcheck_marker:{start_marker}"
-    end_token = f"dbcheck_marker:{end_marker}"
-    start_idx = combined.rfind(start_token)
-    if start_idx == -1:
-        return []
-    end_idx = combined.find(end_token, start_idx + len(start_token))
-    segment = combined[start_idx + len(start_token) : end_idx if end_idx != -1 else len(combined)]
-
+    segment = log_segment(container_name, start_marker, end_marker, tail)
     plans: list[dict[str, Any]] = []
     # Postgres emits: `LOG:  duration: 1.234 ms  plan:\n\t{ ... }\n`
     decoder = json.JSONDecoder()

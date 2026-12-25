@@ -172,6 +172,20 @@ def _execute_suites(
     scale_rows: int,
     target_finding_id: str | None = None,
 ) -> tuple[RunReport, Path | None]:
+    selected_modes = {
+        "s1": {"same_key_burst", "deadlock_pair"},
+        "s2": {"dual_limit", "explain_probe"},
+        "s3": {"pool_leak"},
+        "s4": {"boundary", "cascade_delete"},
+    }
+    modes = set().union(*(selected_modes[key] for key in requested_suites))
+    attacks = [(flow, step.attack.mode) for flow in flows_file.flows for step in flow.steps
+               if step.attack and step.attack.mode in modes]
+    if not attacks:
+        raise typer.BadParameter("No matching checks in dbcheck.flows.json")
+    for flow, mode in attacks:
+        if mode == "same_key_burst" and not flow.invariants:
+            raise typer.BadParameter(f"{flow.id} needs an invariant to check lost updates")
     t_start = time.perf_counter()
     pg_cfg, pg_version = ensure_postgres(cfg.postgres)
 
@@ -223,6 +237,7 @@ def _execute_suites(
                             flows_file.flows,
                             called_endpoints,
                             target_finding_id=target_finding_id,
+                            pg_cfg=pg_cfg,
                         )
                     )
                     findings.extend(f_list)
@@ -300,6 +315,37 @@ def _execute_suites(
     return report, None
 
 
+_MODES = {
+    "lost_update": {"same_key_burst"},
+    "deadlock_40p01": {"deadlock_pair"},
+    "n_plus_one": {"dual_limit"},
+    "seq_scan_missing_index": {"dual_limit", "explain_probe"},
+    "temp_disk_spill": {"dual_limit", "explain_probe"},
+    "idle_in_tx_leak": {"pool_leak"},
+    "lock_wait_spike": {"pool_leak"},
+    "boundary_500": {"boundary"},
+    "cascade_wipe": {"cascade_delete"},
+}
+
+
+def _parse_suites(value: str) -> set[str]:
+    requested = {part.strip().lower() for part in value.split(",") if part.strip()}
+    if not requested or requested - {"s1", "s2", "s3", "s4"}:
+        raise typer.BadParameter("Select one or more of s1,s2,s3,s4", param_hint="--suites")
+    return requested
+
+
+def _previous_finding(root: Path, finding_id: str) -> Finding:
+    runs = sorted((root / ".dbcheck" / "runs").glob("*.json"),
+                  key=lambda path: path.stat().st_mtime_ns, reverse=True)
+    for path in [*runs, root / "dbcheck-baseline.json"]:
+        if path.is_file():
+            for finding in load_run_report(path).findings:
+                if finding.id == finding_id:
+                    return finding
+    raise typer.BadParameter("No matching finding in local runs or baseline", param_hint="--id")
+
+
 @app.command()
 def run(
     repo: Path = typer.Option(Path("."), "--repo", help="Target repository path."),
@@ -312,7 +358,7 @@ def run(
     repo_root = repo.resolve()
     cfg = _load_config(repo_root)
     flows_file = _load_flows(repo_root)
-    requested = {s.strip().lower() for s in suites.split(",") if s.strip()}
+    requested = _parse_suites(suites)
     scale_rows = scale if scale is not None else cfg.seed.scale_rows_per_root_table
 
     report, _ = _execute_suites(repo_root, cfg, flows_file, requested, scale_rows)
@@ -341,13 +387,32 @@ def verify(
     repo_root = repo.resolve()
     cfg = _load_config(repo_root)
     flows_file = _load_flows(repo_root)
-    requested = {s.strip().lower() for s in suites.split(",") if s.strip()}
+    requested = _parse_suites(suites)
     scale_rows = scale if scale is not None else cfg.seed.scale_rows_per_root_table
 
+    original = _previous_finding(repo_root, finding_id)
+    suite = original.suite.split("_", 1)[0]
+    if suite not in requested:
+        raise typer.BadParameter(f"Finding requires {suite}", param_hint="--suites")
+    matches = [
+        flow for flow in flows_file.flows if flow.id == original.flow_id
+        and any(step.attack and step.attack.mode in _MODES.get(original.finding_class, set())
+                and f"{step.method} {step.path}" == original.endpoint for step in flow.steps)
+    ]
+    if len(matches) != 1 or (original.finding_class == "lost_update" and not matches[0].invariants):
+        raise typer.BadParameter("Original check missing or ambiguous in dbcheck.flows.json")
     report, _ = _execute_suites(
-        repo_root, cfg, flows_file, requested, scale_rows, target_finding_id=finding_id
+        repo_root, cfg, flows_file.model_copy(update={"flows": matches}), {suite}, scale_rows
     )
+    # A rewrite can change the SQL fingerprint while leaving the same problem.
     hit = next((f for f in report.findings if f.id == finding_id), None)
+    if hit is None:
+        hit = next((f for f in report.findings if f.endpoint == original.endpoint
+                    and f.finding_class == original.finding_class), None)
+    if original.finding_class in {"seq_scan_missing_index", "temp_disk_spill"} and not hit:
+        metric = report.metrics.get(original.endpoint)
+        if not metric or not metric.top_plan_node:
+            raise typer.BadParameter("Cannot verify without a captured query plan")
     if hit is None:
         typer.echo(json.dumps({"status": "PASS", "id": finding_id}))
         return

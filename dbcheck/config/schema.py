@@ -81,8 +81,8 @@ class AttackSpec(BaseModel):
         "cascade_delete",
         "pool_leak",
     ]
-    concurrency: int = 20
-    trials: int = 10
+    concurrency: int = Field(default=20, ge=2)
+    trials: int = Field(default=10, ge=1)
     small_limit: int = Field(default=5, alias="smallLimit")
     large_limit: int = Field(default=50, alias="largeLimit")
     limit_param: str = Field(default="limit", alias="limitParam")
@@ -98,7 +98,7 @@ class AttackSpec(BaseModel):
 class FlowStep(BaseModel):
     id: str
     method: Literal["GET", "POST", "PUT", "PATCH", "DELETE"]
-    path: str
+    path: str = Field(pattern=r"^/([^/\\]|$)")
     headers: dict[str, str] = Field(default_factory=dict)
     body: dict[str, Any] | None = None
     expect_status: list[int] = Field(default_factory=lambda: [200], alias="expectStatus")

@@ -4,15 +4,19 @@ from __future__ import annotations
 
 import asyncio
 import random
+import re
+import uuid
 import statistics
 import time
 from typing import Any
 
 import httpx
+import psycopg
 
 from dbcheck.analyze.fingerprint import make_finding_id
 from dbcheck.analyze.shrinker import shrink_concurrency
-from dbcheck.config.schema import EndpointMetric, Finding, FlowSpec, FlowStep
+from dbcheck.config.schema import EndpointMetric, Finding, FlowSpec, PostgresConfig
+from dbcheck.runtime.docker_pg import emit_log_marker, log_segment
 from dbcheck.suites.flow_executor import (
     check_invariants,
     execute_step,
@@ -98,7 +102,9 @@ async def _burst_trial(
                 server_errors.append(f"HTTP {code}: {text}")
 
         violations = check_invariants(dsn, flow.invariants, ctx)
-        failed = bool(server_errors) or bool(violations)
+        if server_errors or any(c not in step.expect_status for c in statuses):
+            raise RuntimeError(f"{path}: inconclusive burst, HTTP {statuses}, errors={server_errors[:2]}")
+        failed = bool(violations)
         return failed, {
             "path": path,
             "body": body,
@@ -110,6 +116,27 @@ async def _burst_trial(
         }
 
 
+def _deadlocks(dsn: str) -> int:
+    # Each suite owns a disposable database. Read a fresh stats snapshot each time.
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        return conn.execute(
+            "SELECT deadlocks FROM pg_stat_database WHERE datname = current_database()"
+        ).fetchone()[0]
+
+
+def _session_pids(dsn: str) -> set[int]:
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        return {row[0] for row in conn.execute(
+            "SELECT pid FROM pg_stat_activity WHERE datname = current_database()"
+        )}
+
+
+def _logged_deadlock(segment: str, pids: set[int]) -> bool:
+    return any(int(pid) in pids for pid in re.findall(
+        r"\[(\d+)\] ERROR:\s+deadlock detected\s*$", segment, re.MULTILINE
+    ))
+
+
 async def _deadlock_pair_trial(
     client: httpx.AsyncClient,
     dsn: str,
@@ -117,6 +144,7 @@ async def _deadlock_pair_trial(
     step_idx: int,
     called_endpoints: list[tuple[str, str]],
     rng: random.Random,
+    pg_cfg: PostgresConfig | None = None,
 ) -> tuple[bool, dict[str, Any]]:
     step = flow.steps[step_idx]
     assert step.attack is not None
@@ -136,6 +164,12 @@ async def _deadlock_pair_trial(
         resp = await client.request(step.method, path, headers=headers, json=payload)
         return resp.status_code, resp.text[:240]
 
+    if pg_cfg and pg_cfg.mode == "docker":
+        marker = uuid.uuid4().hex
+        pids = _session_pids(dsn)
+        emit_log_marker(pg_cfg, marker + "_start")
+    else:
+        before = _deadlocks(dsn)
     jitter = rng.uniform(0.0, 12.0)
     t_a = asyncio.create_task(_send(body_a, 0.0))
     t_b = asyncio.create_task(_send(body_b, jitter))
@@ -151,12 +185,22 @@ async def _deadlock_pair_trial(
             continue
         code, text = res
         statuses.append(code)
-        low = text.lower()
-        if code >= 500 or "40p01" in low or "deadlock" in low or "40001" in low:
+        if code not in step.expect_status:
             errors.append(f"HTTP {code}: {text}")
 
     violations = check_invariants(dsn, flow.invariants, ctx)
-    return (bool(errors) or bool(violations)), {
+    if pg_cfg and pg_cfg.mode == "docker":
+        emit_log_marker(pg_cfg, marker + "_end")
+        segment = log_segment(pg_cfg.container_name, marker + "_start", marker + "_end")
+        delta = int(_logged_deadlock(segment, pids | _session_pids(dsn)))
+    else:
+        delta = _deadlocks(dsn) - before
+        if errors and not delta:
+            await asyncio.sleep(1.1)
+            delta = _deadlocks(dsn) - before
+    if delta < 0 or (not delta and (errors or violations)):
+        raise RuntimeError(f"{path}: inconclusive pair, deadlocks={delta}, {errors}, {violations}")
+    return delta > 0, {
         "path": path,
         "body_a": body_a,
         "body_b": body_b,
@@ -172,6 +216,7 @@ async def run_s1_concurrency(
     flows: list[FlowSpec],
     called_endpoints: list[tuple[str, str]],
     target_finding_id: str | None = None,
+    pg_cfg: PostgresConfig | None = None,
 ) -> tuple[list[Finding], dict[str, EndpointMetric]]:
     findings: list[Finding] = []
     metrics: dict[str, EndpointMetric] = {}
@@ -245,7 +290,7 @@ async def run_s1_concurrency(
                 async with httpx.AsyncClient(base_url=base_url, timeout=15.0, limits=limits) as client:
                     for _ in range(step.attack.trials):
                         failed, det = await _deadlock_pair_trial(
-                            client, dsn, flow, idx, called_endpoints, rng
+                            client, dsn, flow, idx, called_endpoints, rng, pg_cfg
                         )
                         if failed:
                             hits += 1
@@ -264,7 +309,7 @@ async def run_s1_concurrency(
                                 f"Concurrent opposite-order {step.method} {step.path} "
                                 f"({step.attack.pair_body_a} vs {step.attack.pair_body_b})"
                             ),
-                            evidence=f"Reproduced {hits}/{step.attack.trials} trials; {err_msg}",
+                            evidence=f"Reproduced {hits}/{step.attack.trials} trials with PostgreSQL deadlock evidence; {err_msg}",
                             repro_confirm=f"{hits}/{step.attack.trials}",
                             status=status,  # type: ignore[arg-type]
                             minimal_concurrency=2,

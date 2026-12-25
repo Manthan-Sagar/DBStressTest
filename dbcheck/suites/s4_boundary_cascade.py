@@ -12,7 +12,7 @@ from psycopg import sql
 from dbcheck.analyze.fingerprint import make_finding_id
 from dbcheck.config.schema import Finding, FlowSpec, ThresholdsConfig
 from dbcheck.runtime.safety import MARKER_TABLE
-from dbcheck.suites.flow_executor import execute_step, resolve_template
+from dbcheck.suites.flow_executor import check_status, execute_step, resolve_template
 
 
 def _boundary_mutations_for_value(val: Any) -> list[tuple[str, Any]]:
@@ -103,22 +103,10 @@ async def run_s4_boundary_cascade(
                         for label, bad_val in _boundary_mutations_for_value(orig):
                             mut = copy.deepcopy(base_body)
                             mut[field] = bad_val
-                            try:
-                                resp = await client.request(
-                                    step.method, resolved_path, headers=headers, json=mut
-                                )
-                            except httpx.TransportError:
-                                # Servers often drop the keep-alive socket after an unhandled 500.
-                                async with httpx.AsyncClient(base_url=base_url, timeout=15.0) as retry_client:
-                                    try:
-                                        resp = await retry_client.request(
-                                            step.method, resolved_path, headers=headers, json=mut
-                                        )
-                                    except httpx.TransportError as exc:
-                                        crash_labels.append(f"{field}={label} -> TransportError")
-                                        if not sample_err:
-                                            sample_err = str(exc)[:140]
-                                        continue
+                            # A failed POST may already have committed. Never replay it.
+                            resp = await client.request(
+                                step.method, resolved_path, headers={**headers, "Connection": "close"}, json=mut
+                            )
                             if resp.status_code >= 500:
                                 crash_labels.append(f"{field}={label} -> HTTP {resp.status_code}")
                                 if not sample_err:
@@ -133,7 +121,7 @@ async def run_s4_boundary_cascade(
                                     suite="s4_boundary_cascade",
                                     severity="high",
                                     endpoint=endpoint_key,
-                                    trigger=f"{step.method} {step.path} mutations: {', '.join(crash_labels[:3])}",
+                                    trigger=f"{step.method} {step.path} mutations: {', '.join(crash_labels)}",
                                     evidence=(
                                         f"{len(crash_labels)} mutation(s) returned 5xx; "
                                         f"sample='{sample_err}'"
@@ -152,7 +140,7 @@ async def run_s4_boundary_cascade(
                     called_endpoints.append((step.method, resolved_path))
 
                     before = _snapshot_exact_row_counts(dsn)
-                    resp = await client.request(step.method, resolved_path, headers=headers)
+                    resp = check_status(step, await client.request(step.method, resolved_path, headers=headers))
                     after = _snapshot_exact_row_counts(dsn)
 
                     deleted_by_table = {

@@ -1,0 +1,43 @@
+{
+  "engine": "postgres",
+  "postgres": {
+    "mode": "docker",
+    "image": "postgres:16-alpine",
+    "containerName": "dbcheck-pg16",
+    "host": "127.0.0.1",
+    "port": 55432,
+    "user": "dbcheck",
+    "password": "dbcheck_local_only",
+    "extensions": [
+      "pg_stat_statements"
+    ],
+    "allowRemoteDisposable": false
+  },
+  "migrations": {
+    "command": null,
+    "sqlDir": "migrations",
+    "timeoutMs": 30000
+  },
+  "app": {
+    "startCommand": "${PYTHON} run.py",
+    "healthPath": "/health",
+    "startupTimeoutMs": 15000,
+    "env": {}
+  },
+  "seed": {
+    "scaleRowsPerRootTable": 2000,
+    "zipfSkew": 1.2,
+    "prngSeed": 42,
+    "customSeedCommand": null
+  },
+  "thresholds": {
+    "nPlusOneSlope": 0.5,
+    "seqScanMinRows": 5000,
+    "rowsRemovedRatio": 0.85,
+    "idleInTxMaxMs": 1000,
+    "lockWaitMaxMs": 500,
+    "cascadeWipeMaxRows": 20,
+    "p95RegressionPct": 30.0,
+    "p95MinAbsDeltaMs": 15.0
+  }
+}

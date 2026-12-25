@@ -1,0 +1,76 @@
+"""Render dbcheck.init.md briefing from live pg_catalog metadata and routes."""
+
+from __future__ import annotations
+
+from dbcheck.introspect.pg_catalog import SchemaInfo
+from dbcheck.introspect.routes import RouteInfo
+
+ON_DELETE_LABELS = {
+    "a": "NO ACTION",
+    "r": "RESTRICT",
+    "c": "CASCADE",
+    "n": "SET NULL",
+    "d": "SET DEFAULT",
+}
+
+
+def render_init_brief(schema: SchemaInfo, routes: list[RouteInfo]) -> str:
+    lines: list[str] = [
+        "# dbcheck.init.md",
+        "",
+        f"schemaHash: `{schema.schema_hash}`",
+        f"postgresVersion: `{schema.pg_version}`",
+        "",
+        "## Tables",
+    ]
+    for name in sorted(schema.tables):
+        tbl = schema.tables[name]
+        lines.append(f"### `{name}`")
+        for col in tbl.columns:
+            flags: list[str] = []
+            if col.not_null:
+                flags.append("NOT NULL")
+            if col.name in tbl.primary_key:
+                flags.append("PK")
+            if col.is_identity or col.is_serial:
+                flags.append("AUTO")
+            if col.default:
+                flags.append(f"DEFAULT {col.default}")
+            flag_str = f" ({', '.join(flags)})" if flags else ""
+            lines.append(f"- `{col.name}`: `{col.data_type}`{flag_str}")
+        for fk in tbl.foreign_keys:
+            action = ON_DELETE_LABELS.get(fk.on_delete, fk.on_delete)
+            lines.append(
+                f"- FK `{','.join(fk.columns)}` -> `{fk.ref_table}({','.join(fk.ref_columns)})` ON DELETE {action}"
+            )
+        for uq in tbl.unique_sets:
+            lines.append(f"- UNIQUE (`{', '.join(uq)}`)")
+        for ck in tbl.checks:
+            lines.append(f"- {ck.definition}")
+        for ix in tbl.indexes:
+            if ix.is_primary:
+                continue
+            uq_tag = "UNIQUE " if ix.is_unique else ""
+            lines.append(f"- INDEX {uq_tag}`{ix.name}` ({', '.join(ix.columns)})")
+        if tbl.triggers:
+            lines.append(f"- TRIGGERS: {', '.join(tbl.triggers)}")
+        lines.append("")
+
+    lines.append("## Discovered HTTP Routes")
+    if not routes:
+        lines.append("- (no routes detected automatically)")
+    for route in routes:
+        lines.append(f"- `{route.method} {route.path}` (`{route.source}`)")
+
+    lines.extend(
+        [
+            "",
+            "## Checklist for `dbcheck.flows.json`",
+            "- Copy `schemaHash` above verbatim into `dbcheck.flows.json`.",
+            "- Cover every table and route listed above (or note why a route is excluded).",
+            "- Add `invariants` SQL checks for balance, ledger conservation, stock, or status rules.",
+            "- Attach `attack` modes where relevant: `same_key_burst`, `deadlock_pair`, `dual_limit`, `explain_probe`, `boundary`, `cascade_delete`, `pool_leak`.",
+            "- Do not invent endpoints absent from the route list above.",
+        ]
+    )
+    return "\n".join(lines) + "\n"

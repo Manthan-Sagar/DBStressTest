@@ -1,0 +1,274 @@
+"""Suite S1: Barrier-synchronized race bursts, opposite-order deadlocks, and ddmin shrinking."""
+
+from __future__ import annotations
+
+import asyncio
+import random
+import statistics
+import time
+from typing import Any
+
+import httpx
+
+from dbcheck.analyze.fingerprint import make_finding_id
+from dbcheck.analyze.shrinker import shrink_concurrency
+from dbcheck.config.schema import EndpointMetric, Finding, FlowSpec, FlowStep
+from dbcheck.suites.flow_executor import (
+    check_invariants,
+    execute_step,
+    resolve_template,
+    run_setup_sql,
+)
+
+
+def _percentile(values: list[float], pct: float) -> float:
+    if not values:
+        return 0.0
+    ordered = sorted(values)
+    idx = min(len(ordered) - 1, int(round((pct / 100.0) * (len(ordered) - 1))))
+    return round(ordered[idx], 2)
+
+
+async def _run_setup_steps(
+    client: httpx.AsyncClient,
+    dsn: str,
+    flow: FlowSpec,
+    target_step_idx: int,
+    called_endpoints: list[tuple[str, str]],
+) -> dict[str, Any]:
+    ctx: dict[str, Any] = {}
+    for prev in flow.steps[:target_step_idx]:
+        if prev.setup_sql:
+            run_setup_sql(dsn, prev.setup_sql, ctx)
+        await execute_step(client, prev, ctx, called_endpoints=called_endpoints)
+    step = flow.steps[target_step_idx]
+    if step.setup_sql:
+        run_setup_sql(dsn, step.setup_sql, ctx)
+    return ctx
+
+
+async def _burst_trial(
+    base_url: str,
+    dsn: str,
+    flow: FlowSpec,
+    step_idx: int,
+    concurrency: int,
+    called_endpoints: list[tuple[str, str]],
+) -> tuple[bool, dict[str, Any]]:
+    step = flow.steps[step_idx]
+    limits = httpx.Limits(
+        max_connections=max(20, concurrency + 10),
+        max_keepalive_connections=max(20, concurrency + 10),
+    )
+    async with httpx.AsyncClient(base_url=base_url, timeout=15.0, limits=limits) as client:
+        ctx = await _run_setup_steps(client, dsn, flow, step_idx, called_endpoints)
+        path = str(resolve_template(step.path, ctx))
+        headers = resolve_template(step.headers, ctx)
+        body = resolve_template(step.body, ctx) if step.body is not None else None
+        called_endpoints.append((step.method, path))
+
+        barrier = asyncio.Event()
+        latencies: list[float] = []
+
+        async def _worker() -> tuple[int, str]:
+            await barrier.wait()
+            t0 = time.perf_counter()
+            kwargs: dict[str, Any] = {"headers": headers}
+            if body is not None and step.method in ("POST", "PUT", "PATCH"):
+                kwargs["json"] = body
+            resp = await client.request(step.method, path, **kwargs)
+            latencies.append((time.perf_counter() - t0) * 1000.0)
+            return resp.status_code, resp.text[:240]
+
+        tasks = [asyncio.create_task(_worker()) for _ in range(concurrency)]
+        # Yield briefly so every task is awaiting the barrier before releasing simultaneously.
+        await asyncio.sleep(0.02)
+        barrier.set()
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+
+        statuses: list[int] = []
+        server_errors: list[str] = []
+        for r in results:
+            if isinstance(r, BaseException):
+                server_errors.append(str(r)[:120])
+                continue
+            code, text = r
+            statuses.append(code)
+            if code >= 500 or "40P01" in text or "40001" in text or "deadlock" in text.lower():
+                server_errors.append(f"HTTP {code}: {text}")
+
+        violations = check_invariants(dsn, flow.invariants, ctx)
+        failed = bool(server_errors) or bool(violations)
+        return failed, {
+            "path": path,
+            "body": body,
+            "statuses": statuses,
+            "server_errors": server_errors,
+            "violations": violations,
+            "latencies": latencies,
+            "ctx": ctx,
+        }
+
+
+async def _deadlock_pair_trial(
+    client: httpx.AsyncClient,
+    dsn: str,
+    flow: FlowSpec,
+    step_idx: int,
+    called_endpoints: list[tuple[str, str]],
+    rng: random.Random,
+) -> tuple[bool, dict[str, Any]]:
+    step = flow.steps[step_idx]
+    assert step.attack is not None
+    ctx = await _run_setup_steps(client, dsn, flow, step_idx, called_endpoints)
+    path = str(resolve_template(step.path, ctx))
+    headers = resolve_template(step.headers, ctx)
+    body_a = resolve_template(step.attack.pair_body_a or step.body, ctx)
+    body_b = resolve_template(step.attack.pair_body_b or step.body, ctx)
+    called_endpoints.append((step.method, path))
+
+    barrier = asyncio.Event()
+
+    async def _send(payload: Any, jitter_ms: float) -> tuple[int, str]:
+        await barrier.wait()
+        if jitter_ms > 0:
+            await asyncio.sleep(jitter_ms / 1000.0)
+        resp = await client.request(step.method, path, headers=headers, json=payload)
+        return resp.status_code, resp.text[:240]
+
+    jitter = rng.uniform(0.0, 12.0)
+    t_a = asyncio.create_task(_send(body_a, 0.0))
+    t_b = asyncio.create_task(_send(body_b, jitter))
+    await asyncio.sleep(0.01)
+    barrier.set()
+    res_a, res_b = await asyncio.gather(t_a, t_b, return_exceptions=True)
+
+    errors: list[str] = []
+    statuses: list[int] = []
+    for res in (res_a, res_b):
+        if isinstance(res, BaseException):
+            errors.append(str(res)[:120])
+            continue
+        code, text = res
+        statuses.append(code)
+        low = text.lower()
+        if code >= 500 or "40p01" in low or "deadlock" in low or "40001" in low:
+            errors.append(f"HTTP {code}: {text}")
+
+    violations = check_invariants(dsn, flow.invariants, ctx)
+    return (bool(errors) or bool(violations)), {
+        "path": path,
+        "body_a": body_a,
+        "body_b": body_b,
+        "statuses": statuses,
+        "errors": errors,
+        "violations": violations,
+    }
+
+
+async def run_s1_concurrency(
+    base_url: str,
+    dsn: str,
+    flows: list[FlowSpec],
+    called_endpoints: list[tuple[str, str]],
+    target_finding_id: str | None = None,
+) -> tuple[list[Finding], dict[str, EndpointMetric]]:
+    findings: list[Finding] = []
+    metrics: dict[str, EndpointMetric] = {}
+    rng = random.Random(42)
+
+    for flow in flows:
+        for idx, step in enumerate(flow.steps):
+            if step.attack is None:
+                continue
+            endpoint_key = f"{step.method} {step.path}"
+
+            if step.attack.mode == "same_key_burst":
+                fid = make_finding_id("lost_update", endpoint_key, flow.id)
+                if target_finding_id and fid != target_finding_id:
+                    continue
+                failed, detail = await _burst_trial(
+                    base_url, dsn, flow, idx, step.attack.concurrency, called_endpoints
+                )
+                lats = detail.get("latencies", [])
+                metrics[endpoint_key] = EndpointMetric(
+                    p50Ms=_percentile(lats, 50),
+                    p95Ms=_percentile(lats, 95),
+                    p99Ms=_percentile(lats, 99),
+                )
+                if failed:
+                    shrink = await shrink_concurrency(
+                        initial_concurrency=step.attack.concurrency,
+                        trial_fn=lambda n, _f=flow, _i=idx: _burst_trial(
+                            base_url, dsn, _f, _i, n, called_endpoints
+                        ),
+                        confirm_trials=3,
+                        min_concurrency=2,
+                    )
+                    sdet = shrink.sample_detail or detail
+                    ok_200 = sum(1 for c in sdet.get("statuses", []) if 200 <= c < 300)
+                    viol_str = "; ".join(
+                        f"{vid} (actual={act}, expect={exp})"
+                        for vid, act, exp in sdet.get("violations", [])
+                    )
+                    err_str = "; ".join(sdet.get("server_errors", [])[:2])
+                    ev_parts = [f"{ok_200}/{shrink.minimal_concurrency} returned 2xx"]
+                    if viol_str:
+                        ev_parts.append(viol_str)
+                    if err_str:
+                        ev_parts.append(err_str)
+                    findings.append(
+                        Finding(
+                            id=fid,
+                            finding_class="lost_update",
+                            suite="s1_concurrency",
+                            severity="high",
+                            endpoint=endpoint_key,
+                            trigger=f"{shrink.minimal_concurrency} concurrent {step.method} {step.path} {step.body}",
+                            invariant=viol_str or None,
+                            evidence="; ".join(ev_parts),
+                            repro_confirm=f"{shrink.repro_hits}/{shrink.repro_trials}",
+                            status=shrink.status,  # type: ignore[arg-type]
+                            minimal_concurrency=shrink.minimal_concurrency,
+                            flow_id=flow.id,
+                            metrics={"medianMs": round(statistics.median(lats), 2) if lats else 0.0},
+                        )
+                    )
+
+            elif step.attack.mode == "deadlock_pair":
+                fid = make_finding_id("deadlock_40p01", endpoint_key, flow.id)
+                if target_finding_id and fid != target_finding_id:
+                    continue
+                hits = 0
+                last_det: dict[str, Any] = {}
+                limits = httpx.Limits(max_connections=20, max_keepalive_connections=20)
+                async with httpx.AsyncClient(base_url=base_url, timeout=15.0, limits=limits) as client:
+                    for _ in range(step.attack.trials):
+                        failed, det = await _deadlock_pair_trial(
+                            client, dsn, flow, idx, called_endpoints, rng
+                        )
+                        if failed:
+                            hits += 1
+                            last_det = det
+                if hits > 0:
+                    status = "CONFIRMED" if hits >= 2 else "FLAKY_RACE"
+                    err_msg = "; ".join(last_det.get("errors", [])[:2])
+                    findings.append(
+                        Finding(
+                            id=fid,
+                            finding_class="deadlock_40p01",
+                            suite="s1_concurrency",
+                            severity="high",
+                            endpoint=endpoint_key,
+                            trigger=(
+                                f"Concurrent opposite-order {step.method} {step.path} "
+                                f"({step.attack.pair_body_a} vs {step.attack.pair_body_b})"
+                            ),
+                            evidence=f"Reproduced {hits}/{step.attack.trials} trials; {err_msg}",
+                            repro_confirm=f"{hits}/{step.attack.trials}",
+                            status=status,  # type: ignore[arg-type]
+                            minimal_concurrency=2,
+                            flow_id=flow.id,
+                        )
+                    )
+    return findings, metrics

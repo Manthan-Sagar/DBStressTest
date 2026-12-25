@@ -1,0 +1,197 @@
+{
+  "schemaHash": "sha256:667362428583d6effc74f85f11bf5be9a68641ecdfeaead984455de653a076d9",
+  "flows": [
+    {
+      "id": "wallet_withdraw_race",
+      "description": "User creates wallet, funds 1000, fires concurrent withdraws of 100 (Bug #1: lost update).",
+      "tags": ["mutating", "money", "concurrency-target"],
+      "template": "scale",
+      "steps": [
+        {
+          "id": "signup",
+          "method": "POST",
+          "path": "/api/users",
+          "body": { "email": "race_${rand}@test.local", "name": "Race User" },
+          "expectStatus": [201],
+          "extract": { "userId": "$.user.id", "walletId": "$.wallet_id" }
+        },
+        {
+          "id": "fund",
+          "method": "POST",
+          "path": "/api/wallets/${walletId}/deposit",
+          "body": { "amount": 1000 },
+          "expectStatus": [200]
+        },
+        {
+          "id": "withdraw_burst",
+          "method": "POST",
+          "path": "/api/wallets/${walletId}/withdraw",
+          "body": { "amount": 100 },
+          "expectStatus": [200, 409],
+          "attack": {
+            "mode": "same_key_burst",
+            "concurrency": 20
+          }
+        }
+      ],
+      "invariants": [
+        {
+          "id": "exact_ledger_conservation",
+          "sql": "SELECT (SELECT balance FROM wallets WHERE id = $1) + COALESCE((SELECT SUM(amount) FROM wallet_ledger WHERE wallet_id = $1 AND kind = 'withdraw'), 0) - 1000",
+          "params": ["${walletId}"],
+          "expect": 0
+        }
+      ]
+    },
+    {
+      "id": "wallet_transfer_deadlock",
+      "description": "Simultaneous opposite-order transfers A->B and B->A (Bug #2: 40P01 deadlock).",
+      "tags": ["mutating", "money", "deadlock-target"],
+      "template": "scale",
+      "steps": [
+        {
+          "id": "signup_a",
+          "method": "POST",
+          "path": "/api/users",
+          "body": { "email": "txa_${rand}@test.local", "name": "Tx A" },
+          "expectStatus": [201],
+          "extract": { "walletA": "$.wallet_id" }
+        },
+        {
+          "id": "signup_b",
+          "method": "POST",
+          "path": "/api/users",
+          "body": { "email": "txb_${rand}@test.local", "name": "Tx B" },
+          "expectStatus": [201],
+          "extract": { "walletB": "$.wallet_id" }
+        },
+        {
+          "id": "fund_a",
+          "method": "POST",
+          "path": "/api/wallets/${walletA}/deposit",
+          "body": { "amount": 1000 },
+          "expectStatus": [200]
+        },
+        {
+          "id": "fund_b",
+          "method": "POST",
+          "path": "/api/wallets/${walletB}/deposit",
+          "body": { "amount": 1000 },
+          "expectStatus": [200]
+        },
+        {
+          "id": "transfer_pair",
+          "method": "POST",
+          "path": "/api/wallets/transfer",
+          "body": { "from_id": "${walletA}", "to_id": "${walletB}", "amount": 10 },
+          "expectStatus": [200],
+          "attack": {
+            "mode": "deadlock_pair",
+            "trials": 10,
+            "pairBodyA": { "from_id": "${walletA}", "to_id": "${walletB}", "amount": 10 },
+            "pairBodyB": { "from_id": "${walletB}", "to_id": "${walletA}", "amount": 10 }
+          }
+        }
+      ],
+      "invariants": []
+    },
+    {
+      "id": "list_orders_n_plus_one",
+      "description": "Dual-limit check on paginated order list (Bug #3: N+1 loop).",
+      "tags": ["read", "scale-target"],
+      "template": "scale",
+      "steps": [
+        {
+          "id": "list_orders",
+          "method": "GET",
+          "path": "/api/orders?limit=20",
+          "expectStatus": [200],
+          "attack": {
+            "mode": "dual_limit",
+            "smallLimit": 5,
+            "largeLimit": 50,
+            "limitParam": "limit"
+          }
+        }
+      ],
+      "invariants": []
+    },
+    {
+      "id": "search_orders_seq_scan",
+      "description": "EXPLAIN probe filtering unindexed status+user_id on 8k orders (Bug #4: Seq Scan).",
+      "tags": ["read", "scale-target"],
+      "template": "scale",
+      "steps": [
+        {
+          "id": "search_orders",
+          "method": "GET",
+          "path": "/api/orders/search?status=pending&user_id=1",
+          "expectStatus": [200],
+          "attack": {
+            "mode": "explain_probe"
+          }
+        }
+      ],
+      "invariants": []
+    },
+    {
+      "id": "order_promo_pool_leak",
+      "description": "Invalid promo code leaves connection idle in transaction (Bug #5).",
+      "tags": ["mutating", "pool-target"],
+      "template": "scale",
+      "steps": [
+        {
+          "id": "bad_promo_order",
+          "method": "POST",
+          "path": "/api/orders",
+          "body": { "user_id": 1, "sku": "SKU-0001", "quantity": 1, "promo_code": "INVALID_PROMO" },
+          "expectStatus": [400],
+          "attack": {
+            "mode": "pool_leak",
+            "repeat": 3,
+            "holdMs": 1400
+          }
+        }
+      ],
+      "invariants": []
+    },
+    {
+      "id": "order_quantity_boundary",
+      "description": "Negative/overflow quantity crashes with HTTP 500 (Bug #6a).",
+      "tags": ["mutating", "boundary-target"],
+      "template": "boundary",
+      "steps": [
+        {
+          "id": "create_order_boundary",
+          "method": "POST",
+          "path": "/api/orders",
+          "body": { "user_id": 1, "sku": "SKU-0001", "quantity": 1, "unit_price": 10.0 },
+          "expectStatus": [201, 400, 422],
+          "attack": {
+            "mode": "boundary",
+            "boundaryFields": ["quantity"]
+          }
+        }
+      ],
+      "invariants": []
+    },
+    {
+      "id": "user_delete_cascade",
+      "description": "Deleting user #1 silently cascades across orders/items/ledger (Bug #6b).",
+      "tags": ["mutating", "cascade-target"],
+      "template": "boundary",
+      "steps": [
+        {
+          "id": "delete_user",
+          "method": "DELETE",
+          "path": "/api/users/1",
+          "expectStatus": [200],
+          "attack": {
+            "mode": "cascade_delete"
+          }
+        }
+      ],
+      "invariants": []
+    }
+  ]
+}

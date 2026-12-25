@@ -1,0 +1,313 @@
+"""Suite S2: Dual-limit N+1 detector and auto_explain JSON plan-tree analysis."""
+
+from __future__ import annotations
+
+import re
+import time
+import uuid
+from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
+
+import httpx
+
+from dbcheck.analyze.explain_extract import find_bottlenecks, summarize_top_node
+from dbcheck.analyze.fingerprint import make_finding_id, normalize_sql
+from dbcheck.config.schema import (
+    EndpointMetric,
+    Finding,
+    FlowSpec,
+    PostgresConfig,
+    ThresholdsConfig,
+)
+from dbcheck.runtime.docker_pg import (
+    emit_log_marker,
+    read_logs_between_markers,
+    set_auto_explain_min_duration,
+)
+from dbcheck.suites.flow_executor import (
+    diff_pg_stat_statements,
+    execute_step,
+    resolve_template,
+    snapshot_pg_stat_statements,
+)
+
+
+def _set_query_param(path: str, param: str, value: Any) -> str:
+    parts = urlsplit(path)
+    items = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != param]
+    items.append((param, str(value)))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(items), parts.fragment))
+
+
+async def _capture_auto_explain(
+    pg_cfg: PostgresConfig,
+    dbname: str,
+    client: httpx.AsyncClient,
+    method: str,
+    path: str,
+    headers: dict[str, Any],
+    body: Any,
+) -> list[dict[str, Any]]:
+    if pg_cfg.mode != "docker":
+        return []
+    tok = uuid.uuid4().hex[:8]
+    start_marker = f"s2s_{tok}"
+    end_marker = f"s2e_{tok}"
+    set_auto_explain_min_duration(pg_cfg, "0ms")
+    try:
+        # Give pooled backends a moment to apply SIGHUP before the probe query executes.
+        import asyncio
+        await asyncio.sleep(0.05)
+        emit_log_marker(pg_cfg, start_marker, dbname=dbname)
+        kwargs: dict[str, Any] = {"headers": headers}
+        if body is not None and method in ("POST", "PUT", "PATCH"):
+            kwargs["json"] = body
+        await client.request(method, path, **kwargs)
+        emit_log_marker(pg_cfg, end_marker, dbname=dbname)
+        return read_logs_between_markers(pg_cfg.container_name, start_marker, end_marker)
+    finally:
+        set_auto_explain_min_duration(pg_cfg, "250ms")
+
+
+def _percentile(values: list[float], pct: float) -> float:
+    if not values:
+        return 0.0
+    s = sorted(values)
+    return round(s[min(len(s) - 1, int(round((pct / 100.0) * (len(s) - 1))))], 2)
+
+
+async def run_s2_scale_explain(
+    base_url: str,
+    dsn: str,
+    pg_cfg: PostgresConfig,
+    dbname: str,
+    flows: list[FlowSpec],
+    thresholds: ThresholdsConfig,
+    called_endpoints: list[tuple[str, str]],
+    target_finding_id: str | None = None,
+) -> tuple[list[Finding], dict[str, EndpointMetric]]:
+    findings: list[Finding] = []
+    metrics: dict[str, EndpointMetric] = {}
+
+    async with httpx.AsyncClient(base_url=base_url, timeout=20.0) as client:
+        for flow in flows:
+            for idx, step in enumerate(flow.steps):
+                if step.attack is None or step.attack.mode not in ("dual_limit", "explain_probe"):
+                    continue
+                ctx: dict[str, Any] = {}
+                for prev in flow.steps[:idx]:
+                    await execute_step(client, prev, ctx, called_endpoints=called_endpoints)
+
+                endpoint_key = f"{step.method} {step.path}"
+                resolved_path = str(resolve_template(step.path, ctx))
+                headers = resolve_template(step.headers, ctx)
+                body = resolve_template(step.body, ctx) if step.body is not None else None
+
+                # Warm-up request so pool and catalog caches are primed.
+                warm_path = (
+                    _set_query_param(resolved_path, step.attack.limit_param, step.attack.small_limit)
+                    if step.attack.mode == "dual_limit"
+                    else resolved_path
+                )
+                await client.request(step.method, warm_path, headers=headers)
+
+                if step.attack.mode == "dual_limit":
+                    small_n = step.attack.small_limit
+                    large_n = step.attack.large_limit
+                    small_path = _set_query_param(resolved_path, step.attack.limit_param, small_n)
+                    large_path = _set_query_param(resolved_path, step.attack.limit_param, large_n)
+                    called_endpoints.append((step.method, small_path))
+                    called_endpoints.append((step.method, large_path))
+
+                    # Small limit measurement
+                    b_small = snapshot_pg_stat_statements(dsn)
+                    await client.request(step.method, small_path, headers=headers)
+                    a_small = snapshot_pg_stat_statements(dsn)
+                    q_small, _, _, _ = diff_pg_stat_statements(b_small, a_small)
+
+                    # Large limit measurement + latency samples
+                    latencies: list[float] = []
+                    b_large = snapshot_pg_stat_statements(dsn)
+                    t0 = time.perf_counter()
+                    resp_large = await client.request(step.method, large_path, headers=headers)
+                    latencies.append((time.perf_counter() - t0) * 1000.0)
+                    a_large = snapshot_pg_stat_statements(dsn)
+                    q_large, shared_large, temp_large, per_q = diff_pg_stat_statements(b_large, a_large)
+
+                    for _ in range(2):
+                        t1 = time.perf_counter()
+                        await client.request(step.method, large_path, headers=headers)
+                        latencies.append((time.perf_counter() - t1) * 1000.0)
+
+                    # Capture EXPLAIN JSON plans via auto_explain
+                    plans = await _capture_auto_explain(
+                        pg_cfg, dbname, client, step.method, large_path, headers, body
+                    )
+                    top_node = None
+                    max_ratio = 0.0
+                    plan_shared = 0
+                    plan_temp = 0
+                    for p in plans:
+                        tn, sh, tw, rr = summarize_top_node(p)
+                        if tn == "Seq Scan" or top_node is None:
+                            top_node = tn
+                        plan_shared = max(plan_shared, sh)
+                        plan_temp = max(plan_temp, tw)
+                        max_ratio = max(max_ratio, rr)
+
+                    metrics[endpoint_key] = EndpointMetric(
+                        p50Ms=_percentile(latencies, 50),
+                        p95Ms=_percentile(latencies, 95),
+                        p99Ms=_percentile(latencies, 99),
+                        queries=q_large,
+                        sharedBlocks=max(shared_large, plan_shared),
+                        tempWrittenBlocks=max(temp_large, plan_temp),
+                        topPlanNode=top_node,
+                        rowsRemovedRatio=round(max_ratio, 3) if max_ratio else None,
+                    )
+
+                    slope = (q_large - q_small) / max(1, (large_n - small_n))
+                    hot_sql_raw = per_q[0]["query"] if per_q else ""
+                    hot_sql_norm = normalize_sql(hot_sql_raw) if hot_sql_raw else ""
+                    fid_n1 = make_finding_id("n_plus_one", endpoint_key, hot_sql_norm)
+                    if slope >= thresholds.n_plus_one_slope and (
+                        not target_finding_id or target_finding_id == fid_n1
+                    ):
+                        # Strip newlines for compact evidence.
+                        compact_sql = re.sub(r"\s+", " ", hot_sql_raw).strip()[:160]
+                        findings.append(
+                            Finding(
+                                id=fid_n1,
+                                finding_class="n_plus_one",
+                                suite="s2_scale_explain",
+                                severity="high",
+                                endpoint=endpoint_key,
+                                trigger=f"{step.method} {large_path} (vs {step.attack.limit_param}={small_n})",
+                                evidence=(
+                                    f"{step.attack.limit_param}={small_n} -> {q_small}q; "
+                                    f"{step.attack.limit_param}={large_n} -> {q_large}q "
+                                    f"(slope={slope:.2f}); status={resp_large.status_code}; "
+                                    f"p95={_percentile(latencies, 95)}ms"
+                                ),
+                                hot_sql=compact_sql or None,
+                                status="CONFIRMED",
+                                flow_id=flow.id,
+                                metrics={
+                                    "qSmall": q_small,
+                                    "qLarge": q_large,
+                                    "slope": round(slope, 3),
+                                },
+                            )
+                        )
+
+                    # Also check plans captured during dual_limit for missing index/Seq Scan!
+                    _collect_plan_findings(
+                        findings,
+                        plans,
+                        endpoint_key,
+                        f"{step.method} {large_path}",
+                        flow.id,
+                        thresholds,
+                        target_finding_id,
+                    )
+
+                else:
+                    # explain_probe mode
+                    called_endpoints.append((step.method, resolved_path))
+                    latencies = []
+                    before = snapshot_pg_stat_statements(dsn)
+                    t0 = time.perf_counter()
+                    await client.request(step.method, resolved_path, headers=headers)
+                    latencies.append((time.perf_counter() - t0) * 1000.0)
+                    after = snapshot_pg_stat_statements(dsn)
+                    q_count, shared_b, temp_b, _ = diff_pg_stat_statements(before, after)
+
+                    plans = await _capture_auto_explain(
+                        pg_cfg, dbname, client, step.method, resolved_path, headers, body
+                    )
+                    top_node = None
+                    max_ratio = 0.0
+                    plan_shared = 0
+                    plan_temp = 0
+                    for p in plans:
+                        tn, sh, tw, rr = summarize_top_node(p)
+                        if tn == "Seq Scan" or top_node is None:
+                            top_node = tn
+                        plan_shared = max(plan_shared, sh)
+                        plan_temp = max(plan_temp, tw)
+                        max_ratio = max(max_ratio, rr)
+
+                    metrics[endpoint_key] = EndpointMetric(
+                        p50Ms=_percentile(latencies, 50),
+                        p95Ms=_percentile(latencies, 95),
+                        p99Ms=_percentile(latencies, 99),
+                        queries=q_count,
+                        sharedBlocks=max(shared_b, plan_shared),
+                        tempWrittenBlocks=max(temp_b, plan_temp),
+                        topPlanNode=top_node,
+                        rowsRemovedRatio=round(max_ratio, 3) if max_ratio else None,
+                    )
+
+                    _collect_plan_findings(
+                        findings,
+                        plans,
+                        endpoint_key,
+                        f"{step.method} {resolved_path}",
+                        flow.id,
+                        thresholds,
+                        target_finding_id,
+                    )
+    return findings, metrics
+
+
+def _collect_plan_findings(
+    findings: list[Finding],
+    plans: list[dict[str, Any]],
+    endpoint_key: str,
+    trigger: str,
+    flow_id: str,
+    thresholds: ThresholdsConfig,
+    target_finding_id: str | None,
+) -> None:
+    seen_ids = {f.id for f in findings}
+    for plan in plans:
+        qtext = str(plan.get("Query Text") or "")
+        low = qtext.lower()
+        if "pg_stat" in low or "dbcheck_marker" in low or "pg_database" in low:
+            continue
+        bottlenecks = find_bottlenecks(
+            plan,
+            seq_scan_min_rows=thresholds.seq_scan_min_rows,
+            rows_removed_ratio_threshold=thresholds.rows_removed_ratio,
+        )
+        for bn in bottlenecks:
+            rel = bn.get("relation_name") or "unknown"
+            fclass = "temp_disk_spill" if "temp_disk_spill" in bn["reasons"] else "seq_scan_missing_index"
+            norm = normalize_sql(qtext) if qtext else f"{bn['node_type']}:{rel}"
+            fid = make_finding_id(fclass, endpoint_key, norm)
+            if fid in seen_ids:
+                continue
+            if target_finding_id and fid != target_finding_id:
+                continue
+            seen_ids.add(fid)
+            findings.append(
+                Finding(
+                    id=fid,
+                    finding_class=fclass,
+                    suite="s2_scale_explain",
+                    severity="medium" if fclass == "seq_scan_missing_index" else "high",
+                    endpoint=endpoint_key,
+                    trigger=trigger,
+                    evidence=(
+                        f"{bn['node_type']} on {rel}: actual_rows={bn['actual_rows']}, "
+                        f"rows_removed={bn['rows_removed_by_filter']} "
+                        f"(ratio={bn['rows_removed_ratio']}), "
+                        f"shared_blocks={bn['shared_hit_blocks'] + bn['shared_read_blocks']}, "
+                        f"time={bn['actual_total_time_ms']}ms"
+                    ),
+                    hot_sql=re.sub(r"\s+", " ", qtext).strip()[:160] or None,
+                    plan_node=bn,
+                    status="CONFIRMED",
+                    flow_id=flow_id,
+                )
+            )

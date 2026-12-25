@@ -1,0 +1,472 @@
+{
+  "cli": [
+    {
+      "runId": "61f750b-20261225T173928Z",
+      "schemaHash": "sha256:013f7a6373afd9cc830908183027614b9e5930069e32db50cf9c1d7224a23714",
+      "pgVersion": "16.16",
+      "scaleRows": 86002,
+      "durationMs": 52051,
+      "summary": {
+        "bugs": 2,
+        "flaky": 0,
+        "regressions": 0
+      },
+      "metrics": {
+        "GET /v1/entries?order=published_at&direction=desc": {
+          "p50Ms": 208.17,
+          "p95Ms": 213.14,
+          "p99Ms": 213.14,
+          "queries": 5,
+          "sharedBlocks": 7712,
+          "tempWrittenBlocks": 1951,
+          "topPlanNode": "Seq Scan",
+          "rowsRemovedRatio": 0.667
+        },
+        "GET /v1/entries?order=published_at&direction=desc&status=unread": {
+          "p50Ms": 376.62,
+          "p95Ms": 446.08,
+          "p99Ms": 446.08,
+          "queries": 5,
+          "sharedBlocks": 4141,
+          "tempWrittenBlocks": 0,
+          "topPlanNode": "Seq Scan",
+          "rowsRemovedRatio": null
+        },
+        "GET /v1/feeds/1/entries?order=published_at&direction=desc": {
+          "p50Ms": 172.13,
+          "p95Ms": 194.45,
+          "p99Ms": 194.45,
+          "queries": 6,
+          "sharedBlocks": 2644,
+          "tempWrittenBlocks": 1951,
+          "topPlanNode": "Seq Scan",
+          "rowsRemovedRatio": null
+        },
+        "PUT /v1/entries/1/star": {
+          "p50Ms": 227.23,
+          "p95Ms": 231.09,
+          "p99Ms": 231.09,
+          "queries": 0,
+          "sharedBlocks": 0,
+          "tempWrittenBlocks": 0,
+          "topPlanNode": null,
+          "rowsRemovedRatio": null
+        }
+      },
+      "warnings": [],
+      "findings": [
+        {
+          "id": "temp_disk_spill_59171dcf",
+          "finding_class": "temp_disk_spill",
+          "endpoint": "GET /v1/entries?order=published_at&direction=desc",
+          "evidence": "Limit on unknown: actual_rows=50.0, rows_removed=0.0 (ratio=0.0), shared_blocks=7597, time=226.781ms",
+          "status": "CONFIRMED"
+        },
+        {
+          "id": "temp_disk_spill_ed43e514",
+          "finding_class": "temp_disk_spill",
+          "endpoint": "GET /v1/feeds/1/entries?order=published_at&direction=desc",
+          "evidence": "Limit on unknown: actual_rows=50.0, rows_removed=0.0 (ratio=0.0), shared_blocks=2526, time=117.45ms",
+          "status": "CONFIRMED"
+        }
+      ]
+    },
+    {
+      "runId": "61f750b-20261225T174442Z",
+      "schemaHash": "sha256:013f7a6373afd9cc830908183027614b9e5930069e32db50cf9c1d7224a23714",
+      "pgVersion": "16.16",
+      "scaleRows": 86002,
+      "durationMs": 111184,
+      "summary": {
+        "bugs": 2,
+        "flaky": 0,
+        "regressions": 0
+      },
+      "metrics": {
+        "GET /v1/entries?order=published_at&direction=desc": {
+          "p50Ms": 597.82,
+          "p95Ms": 608.47,
+          "p99Ms": 608.47,
+          "queries": 5,
+          "sharedBlocks": 7712,
+          "tempWrittenBlocks": 1951,
+          "topPlanNode": "Seq Scan",
+          "rowsRemovedRatio": 0.667
+        },
+        "GET /v1/entries?order=published_at&direction=desc&status=unread": {
+          "p50Ms": 409.78,
+          "p95Ms": 424.57,
+          "p99Ms": 424.57,
+          "queries": 5,
+          "sharedBlocks": 4141,
+          "tempWrittenBlocks": 0,
+          "topPlanNode": "Seq Scan",
+          "rowsRemovedRatio": null
+        },
+        "GET /v1/feeds/1/entries?order=published_at&direction=desc": {
+          "p50Ms": 475.19,
+          "p95Ms": 519.79,
+          "p99Ms": 519.79,
+          "queries": 6,
+          "sharedBlocks": 2644,
+          "tempWrittenBlocks": 1951,
+          "topPlanNode": "Seq Scan",
+          "rowsRemovedRatio": null
+        },
+        "PUT /v1/entries/1/star": {
+          "p50Ms": 148.48,
+          "p95Ms": 299.83,
+          "p99Ms": 299.83,
+          "queries": 0,
+          "sharedBlocks": 0,
+          "tempWrittenBlocks": 0,
+          "topPlanNode": null,
+          "rowsRemovedRatio": null
+        }
+      },
+      "warnings": [],
+      "findings": [
+        {
+          "id": "temp_disk_spill_59171dcf",
+          "finding_class": "temp_disk_spill",
+          "endpoint": "GET /v1/entries?order=published_at&direction=desc",
+          "evidence": "Limit on unknown: actual_rows=50.0, rows_removed=0.0 (ratio=0.0), shared_blocks=7597, time=294.894ms",
+          "status": "CONFIRMED"
+        },
+        {
+          "id": "temp_disk_spill_ed43e514",
+          "finding_class": "temp_disk_spill",
+          "endpoint": "GET /v1/feeds/1/entries?order=published_at&direction=desc",
+          "evidence": "Limit on unknown: actual_rows=50.0, rows_removed=0.0 (ratio=0.0), shared_blocks=2526, time=445.686ms",
+          "status": "CONFIRMED"
+        }
+      ]
+    }
+  ],
+  "audit": {
+    "all": {
+      "queries": {
+        "5": {
+          "returned": 5,
+          "total": 20000,
+          "statements": [
+            "SELECT",
+            "UPDATE",
+            "UPDATE",
+            "SELECT",
+            "SELECT"
+          ],
+          "tempFileBytes": [
+            15972008
+          ],
+          "planNodeWrites": [
+            [
+              "Limit",
+              1951,
+              1951
+            ],
+            [
+              "Sort",
+              1951,
+              1951
+            ],
+            [
+              "WindowAgg",
+              1951,
+              0
+            ]
+          ],
+          "ordering": [
+            "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 5"
+          ]
+        },
+        "50": {
+          "returned": 50,
+          "total": 20000,
+          "statements": [
+            "SELECT",
+            "UPDATE",
+            "UPDATE",
+            "SELECT",
+            "SELECT"
+          ],
+          "tempFileBytes": [
+            15972008
+          ],
+          "planNodeWrites": [
+            [
+              "Limit",
+              1951,
+              1951
+            ],
+            [
+              "WindowAgg",
+              1951,
+              0
+            ]
+          ],
+          "ordering": [
+            "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 50"
+          ]
+        }
+      },
+      "pages": [
+        {
+          "size": 10,
+          "returned": 200,
+          "distinct": 200,
+          "exactOrder": true,
+          "correctTotals": true
+        },
+        {
+          "size": 50,
+          "returned": 200,
+          "distinct": 200,
+          "exactOrder": true,
+          "correctTotals": true
+        }
+      ],
+      "expectedTotal": 20000,
+      "emptyPageCorrect": true
+    },
+    "unread": {
+      "queries": {
+        "5": {
+          "returned": 5,
+          "total": 1000,
+          "statements": [
+            "SELECT",
+            "UPDATE",
+            "UPDATE",
+            "SELECT",
+            "SELECT"
+          ],
+          "tempFileBytes": [],
+          "planNodeWrites": [
+            [
+              "WindowAgg",
+              0,
+              0
+            ]
+          ],
+          "ordering": [
+            "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 5"
+          ]
+        },
+        "50": {
+          "returned": 50,
+          "total": 1000,
+          "statements": [
+            "SELECT",
+            "UPDATE",
+            "UPDATE",
+            "SELECT",
+            "SELECT"
+          ],
+          "tempFileBytes": [],
+          "planNodeWrites": [
+            [
+              "WindowAgg",
+              0,
+              0
+            ]
+          ],
+          "ordering": [
+            "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 50"
+          ]
+        }
+      },
+      "pages": [
+        {
+          "size": 10,
+          "returned": 200,
+          "distinct": 200,
+          "exactOrder": true,
+          "correctTotals": true
+        },
+        {
+          "size": 50,
+          "returned": 200,
+          "distinct": 200,
+          "exactOrder": true,
+          "correctTotals": true
+        }
+      ],
+      "expectedTotal": 1000,
+      "emptyPageCorrect": true
+    },
+    "feed": {
+      "queries": {
+        "5": {
+          "returned": 5,
+          "total": 20000,
+          "statements": [
+            "SELECT",
+            "UPDATE",
+            "UPDATE",
+            "SELECT",
+            "SELECT",
+            "SELECT"
+          ],
+          "tempFileBytes": [
+            15972008
+          ],
+          "planNodeWrites": [
+            [
+              "Limit",
+              1951,
+              1951
+            ],
+            [
+              "Sort",
+              1951,
+              1951
+            ],
+            [
+              "WindowAgg",
+              1951,
+              0
+            ]
+          ],
+          "ordering": [
+            "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 5"
+          ]
+        },
+        "50": {
+          "returned": 50,
+          "total": 20000,
+          "statements": [
+            "SELECT",
+            "UPDATE",
+            "UPDATE",
+            "SELECT",
+            "SELECT",
+            "SELECT"
+          ],
+          "tempFileBytes": [
+            15972008
+          ],
+          "planNodeWrites": [
+            [
+              "Limit",
+              1951,
+              1951
+            ],
+            [
+              "Sort",
+              1951,
+              1951
+            ],
+            [
+              "WindowAgg",
+              1951,
+              0
+            ]
+          ],
+          "ordering": [
+            "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 50"
+          ]
+        }
+      },
+      "pages": [
+        {
+          "size": 10,
+          "returned": 200,
+          "distinct": 200,
+          "exactOrder": true,
+          "correctTotals": true
+        },
+        {
+          "size": 50,
+          "returned": 200,
+          "distinct": 200,
+          "exactOrder": true,
+          "correctTotals": true
+        }
+      ],
+      "expectedTotal": 20000,
+      "emptyPageCorrect": true
+    },
+    "toggle": {
+      "singleChanged": true,
+      "pairsPassed": 10,
+      "pairs": 10,
+      "statements": [
+        "SELECT",
+        "UPDATE",
+        "UPDATE",
+        "UPDATE"
+      ]
+    },
+    "work_mem": "8MB",
+    "control64MB": {
+      "all": {
+        "returned": 50,
+        "total": 20000,
+        "statements": [
+          "SELECT",
+          "UPDATE",
+          "UPDATE",
+          "SELECT",
+          "SELECT"
+        ],
+        "tempFileBytes": [],
+        "planNodeWrites": [
+          [
+            "WindowAgg",
+            0,
+            0
+          ]
+        ],
+        "ordering": [
+          "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 50"
+        ]
+      },
+      "unread": {
+        "returned": 50,
+        "total": 1000,
+        "statements": [
+          "SELECT",
+          "UPDATE",
+          "UPDATE",
+          "SELECT",
+          "SELECT"
+        ],
+        "tempFileBytes": [],
+        "planNodeWrites": [
+          [
+            "WindowAgg",
+            0,
+            0
+          ]
+        ],
+        "ordering": [
+          "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 50"
+        ]
+      },
+      "feed": {
+        "returned": 50,
+        "total": 20000,
+        "statements": [
+          "SELECT",
+          "UPDATE",
+          "UPDATE",
+          "SELECT",
+          "SELECT",
+          "SELECT"
+        ],
+        "tempFileBytes": [],
+        "planNodeWrites": [
+          [
+            "WindowAgg",
+            0,
+            0
+          ]
+        ],
+        "ordering": [
+          "ORDER BY \"published_at\" DESC, \"id\" DESC LIMIT 50"
+        ]
+      }
+    }
+  }
+}

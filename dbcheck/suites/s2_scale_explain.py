@@ -6,7 +6,6 @@ import re
 import time
 import uuid
 from typing import Any
-from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 
@@ -24,20 +23,15 @@ from dbcheck.runtime.docker_pg import (
     read_logs_between_markers,
     set_auto_explain_min_duration,
 )
+from dbcheck.suites.pagination import check_pagination
 from dbcheck.suites.flow_executor import (
     check_status,
     diff_pg_stat_statements,
     execute_step,
     resolve_template,
     snapshot_pg_stat_statements,
+    set_query_param,
 )
-
-
-def _set_query_param(path: str, param: str, value: Any) -> str:
-    parts = urlsplit(path)
-    items = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != param]
-    items.append((param, str(value)))
-    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(items), parts.fragment))
 
 
 async def _capture_auto_explain(
@@ -93,7 +87,7 @@ async def run_s2_scale_explain(
     async with httpx.AsyncClient(base_url=base_url, timeout=20.0) as client:
         for flow in flows:
             for idx, step in enumerate(flow.steps):
-                if step.attack is None or step.attack.mode not in ("dual_limit", "explain_probe"):
+                if step.attack is None or step.attack.mode not in ("dual_limit", "explain_probe", "pagination"):
                     continue
                 ctx: dict[str, Any] = {}
                 for prev in flow.steps[:idx]:
@@ -102,11 +96,16 @@ async def run_s2_scale_explain(
                 endpoint_key = f"{step.method} {step.path}"
                 resolved_path = str(resolve_template(step.path, ctx))
                 headers = resolve_template(step.headers, ctx)
+                if step.attack.mode == "pagination":
+                    findings.extend(await check_pagination(
+                        client, step, flow.id, resolved_path, headers, called_endpoints
+                    ))
+                    continue
                 body = resolve_template(step.body, ctx) if step.body is not None else None
 
                 # Warm-up request so pool and catalog caches are primed.
                 warm_path = (
-                    _set_query_param(resolved_path, step.attack.limit_param, step.attack.small_limit)
+                    set_query_param(resolved_path, step.attack.limit_param, step.attack.small_limit)
                     if step.attack.mode == "dual_limit"
                     else resolved_path
                 )
@@ -115,8 +114,8 @@ async def run_s2_scale_explain(
                 if step.attack.mode == "dual_limit":
                     small_n = step.attack.small_limit
                     large_n = step.attack.large_limit
-                    small_path = _set_query_param(resolved_path, step.attack.limit_param, small_n)
-                    large_path = _set_query_param(resolved_path, step.attack.limit_param, large_n)
+                    small_path = set_query_param(resolved_path, step.attack.limit_param, small_n)
+                    large_path = set_query_param(resolved_path, step.attack.limit_param, large_n)
                     called_endpoints.append((step.method, small_path))
                     called_endpoints.append((step.method, large_path))
 
@@ -283,7 +282,12 @@ def _collect_plan_findings(
         )
         for bn in bottlenecks:
             rel = bn.get("relation_name") or "unknown"
-            fclass = "temp_disk_spill" if "temp_disk_spill" in bn["reasons"] else "seq_scan_missing_index"
+            if "temp_disk_spill" in bn["reasons"]:
+                fclass = "temp_disk_spill"
+            elif bn["node_type"] == "Seq Scan":
+                fclass = "seq_scan_missing_index"
+            else:
+                fclass = "high_filter_rejection"
             norm = normalize_sql(qtext) if qtext else f"{bn['node_type']}:{rel}"
             fid = make_finding_id(fclass, endpoint_key, norm)
             if fid in seen_ids:
@@ -296,7 +300,7 @@ def _collect_plan_findings(
                     id=fid,
                     finding_class=fclass,
                     suite="s2_scale_explain",
-                    severity="medium" if fclass == "seq_scan_missing_index" else "high",
+                    severity="high" if fclass == "temp_disk_spill" else "medium",
                     endpoint=endpoint_key,
                     trigger=trigger,
                     evidence=(

@@ -7,6 +7,7 @@ import random
 import re
 import string
 from typing import Any
+from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 
 import httpx
 import psycopg
@@ -15,6 +16,13 @@ from dbcheck.config.schema import FlowStep, InvariantSpec
 
 _VAR_RE = re.compile(r"\$\{([A-Za-z0-9_.\-]+)\}")
 _PG_PARAM_RE = re.compile(r"\$(\d+)")
+
+
+def set_query_param(path: str, param: str, value: Any) -> str:
+    parts = urlsplit(path)
+    items = [(k, v) for k, v in parse_qsl(parts.query, keep_blank_values=True) if k != param]
+    items.append((param, str(value)))
+    return urlunsplit((parts.scheme, parts.netloc, parts.path, urlencode(items), parts.fragment))
 
 
 def _rand_token(length: int = 8) -> str:

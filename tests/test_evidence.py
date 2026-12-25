@@ -75,3 +75,22 @@ def test_observer_failure_is_visible(monkeypatch):
     observer.start()
     with pytest.raises(RuntimeError, match="observer failed"):
         observer.stop()
+
+@pytest.mark.parametrize(("node", "expected"), [
+    ("Bitmap Heap Scan", "high_filter_rejection"),
+    ("Index Scan", "high_filter_rejection"),
+    ("Seq Scan", "seq_scan_missing_index"),
+])
+def test_filtering_keeps_the_actual_scan_type(node, expected):
+    from dbcheck.config.schema import ThresholdsConfig
+    from dbcheck.suites.s2_scale_explain import _collect_plan_findings
+
+    plans = [{"Query Text": "SELECT id FROM bookmarks WHERE archived", "Plan": {
+        "Node Type": node, "Relation Name": "bookmarks", "Actual Rows": 199,
+        "Rows Removed by Filter": 19801, "Actual Loops": 1,
+    }}]
+    findings = []
+    _collect_plan_findings(findings, plans, "GET /archive/", "GET /archive/", "archived",
+                           ThresholdsConfig(), None)
+    assert [f.finding_class for f in findings] == [expected]
+    assert findings[0].plan_node["node_type"] == node

@@ -76,6 +76,7 @@ class AttackSpec(BaseModel):
         "same_key_burst",
         "deadlock_pair",
         "dual_limit",
+        "pagination",
         "explain_probe",
         "boundary",
         "cascade_delete",
@@ -86,6 +87,11 @@ class AttackSpec(BaseModel):
     small_limit: int = Field(default=5, alias="smallLimit")
     large_limit: int = Field(default=50, alias="largeLimit")
     limit_param: str = Field(default="limit", alias="limitParam")
+    offset_param: str = Field(default="offset", alias="offsetParam", min_length=1)
+    results_path: str = Field(default="results", alias="resultsPath", min_length=1)
+    identity: str = Field(default="id", min_length=1)
+    page_size: int = Field(default=10, alias="pageSize", strict=True, ge=1, le=1000)
+    max_pages: int = Field(default=3, alias="maxPages", strict=True, ge=2, le=100)
     boundary_fields: list[str] = Field(default_factory=list, alias="boundaryFields")
     pair_body_a: dict[str, Any] | None = Field(default=None, alias="pairBodyA")
     pair_body_b: dict[str, Any] | None = Field(default=None, alias="pairBodyB")

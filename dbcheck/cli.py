@@ -41,13 +41,17 @@ from dbcheck.runtime.template_db import (
     freeze_template,
 )
 from dbcheck.seed.boundary_gen import seed_boundary_db
+from dbcheck.seed.custom import run_custom_seed
 from dbcheck.seed.scale_gen import seed_scale_db
 from dbcheck.suites.s1_concurrency import run_s1_concurrency
 from dbcheck.suites.s2_scale_explain import run_s2_scale_explain
 from dbcheck.suites.s3_pool_locks import run_s3_pool_locks
 from dbcheck.suites.s4_boundary_cascade import run_s4_boundary_cascade
 
-app = typer.Typer(add_completion=False, help="Zero-config PostgreSQL 16 stress & regression verifier.")
+app = typer.Typer(
+    add_completion=False, pretty_exceptions_show_locals=False,
+    help="PostgreSQL 16 stress and regression verifier.",
+)
 
 
 def _load_config(repo_root: Path) -> DbcheckConfig:
@@ -90,10 +94,14 @@ def _build_templates(
     schema = introspect_schema(build_dsn(pg_cfg, tpl_empty))
     freeze_template(pg_cfg, tpl_empty)
 
+    command = cfg.seed.custom_seed_command
     if need_boundary:
         drop_managed_db(pg_cfg, tpl_boundary)
         create_managed_db(pg_cfg, tpl_boundary, role="tpl_boundary", template=tpl_empty)
-        warnings.extend(seed_boundary_db(build_dsn(pg_cfg, tpl_boundary), schema))
+        if command:
+            run_custom_seed(pg_cfg, tpl_boundary, repo_root, command, "boundary", scale_rows, cfg.seed.prng_seed)
+        else:
+            warnings.extend(seed_boundary_db(build_dsn(pg_cfg, tpl_boundary), schema))
         freeze_template(pg_cfg, tpl_boundary)
 
     total_scale_rows = 0
@@ -101,14 +109,21 @@ def _build_templates(
     if need_scale:
         drop_managed_db(pg_cfg, tpl_scale)
         create_managed_db(pg_cfg, tpl_scale, role="tpl_scale", template=tpl_empty)
-        total_scale_rows, seed_scale_ms, sw = seed_scale_db(
-            build_dsn(pg_cfg, tpl_scale),
-            schema,
-            rows_per_root=scale_rows,
-            zipf_skew=cfg.seed.zipf_skew,
-            prng_seed=cfg.seed.prng_seed,
-        )
-        warnings.extend(sw)
+        if command:
+            started = time.perf_counter()
+            total_scale_rows = run_custom_seed(
+                pg_cfg, tpl_scale, repo_root, command, "scale", scale_rows, cfg.seed.prng_seed
+            )
+            seed_scale_ms = (time.perf_counter() - started) * 1000
+        else:
+            total_scale_rows, seed_scale_ms, sw = seed_scale_db(
+                build_dsn(pg_cfg, tpl_scale),
+                schema,
+                rows_per_root=scale_rows,
+                zipf_skew=cfg.seed.zipf_skew,
+                prng_seed=cfg.seed.prng_seed,
+            )
+            warnings.extend(sw)
         freeze_template(pg_cfg, tpl_scale)
 
     return schema, total_scale_rows, seed_scale_ms, warnings
@@ -174,17 +189,18 @@ def _execute_suites(
 ) -> tuple[RunReport, Path | None]:
     selected_modes = {
         "s1": {"same_key_burst", "deadlock_pair"},
-        "s2": {"dual_limit", "explain_probe"},
+        "s2": {"dual_limit", "explain_probe", "pagination"},
         "s3": {"pool_leak"},
         "s4": {"boundary", "cascade_delete"},
     }
-    modes = set().union(*(selected_modes[key] for key in requested_suites))
     attacks = [(flow, step.attack.mode) for flow in flows_file.flows for step in flow.steps
-               if step.attack and step.attack.mode in modes]
-    if not attacks:
+               if step.attack]
+    modes = {mode for _, mode in attacks}
+    requested_suites = {key for key in requested_suites if selected_modes[key] & modes}
+    if not requested_suites:
         raise typer.BadParameter("No matching checks in dbcheck.flows.json")
     for flow, mode in attacks:
-        if mode == "same_key_burst" and not flow.invariants:
+        if "s1" in requested_suites and mode == "same_key_burst" and not flow.invariants:
             raise typer.BadParameter(f"{flow.id} needs an invariant to check lost updates")
     t_start = time.perf_counter()
     pg_cfg, pg_version = ensure_postgres(cfg.postgres)
@@ -319,6 +335,8 @@ _MODES = {
     "lost_update": {"same_key_burst"},
     "deadlock_40p01": {"deadlock_pair"},
     "n_plus_one": {"dual_limit"},
+    "pagination_overlap": {"pagination"},
+    "high_filter_rejection": {"dual_limit", "explain_probe"},
     "seq_scan_missing_index": {"dual_limit", "explain_probe"},
     "temp_disk_spill": {"dual_limit", "explain_probe"},
     "idle_in_tx_leak": {"pool_leak"},
@@ -409,7 +427,7 @@ def verify(
     if hit is None:
         hit = next((f for f in report.findings if f.endpoint == original.endpoint
                     and f.finding_class == original.finding_class), None)
-    if original.finding_class in {"seq_scan_missing_index", "temp_disk_spill"} and not hit:
+    if original.finding_class in {"seq_scan_missing_index", "temp_disk_spill", "high_filter_rejection"} and not hit:
         metric = report.metrics.get(original.endpoint)
         if not metric or not metric.top_plan_node:
             raise typer.BadParameter("Cannot verify without a captured query plan")

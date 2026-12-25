@@ -16,10 +16,10 @@ DEMO_APP = ROOT / "demo-app"
 def _docker_available() -> bool:
     try:
         res = subprocess.run(
-            ["docker", "info", "--format", "{{.ServerVersion}}"],
+            ["docker", "version", "--format", "{{.Server.Version}}"],
             capture_output=True,
             text=True,
-            timeout=10,
+            timeout=30,
             check=False,
         )
     except (FileNotFoundError, subprocess.TimeoutExpired):

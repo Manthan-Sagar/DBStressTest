@@ -72,7 +72,7 @@ def find_free_loopback_port(preferred: int) -> int:
 
 
 def check_docker_ready() -> str:
-    res = _run_cmd(["docker", "info", "--format", "{{.ServerVersion}}"], timeout=15)
+    res = _run_cmd(["docker", "version", "--format", "{{.Server.Version}}"], timeout=30)
     if res.returncode != 0:
         raise DockerPostgresError(
             "Docker daemon is not reachable. Start Docker Desktop and wait for it to finish booting.\n"

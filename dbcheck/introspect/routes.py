@@ -90,8 +90,15 @@ def _scan_js_routes(repo_root: Path) -> list[RouteInfo]:
 
 def discover_routes(repo_root: Path) -> list[RouteInfo]:
     """Return deduplicated HTTP routes discovered without importing target app code."""
+    from dbcheck.introspect.django_routes import scan_django_drf_routes
+
     seen: set[tuple[str, str]] = set()
-    all_routes = _scan_openapi(repo_root) + _scan_fastapi_ast(repo_root) + _scan_js_routes(repo_root)
+    all_routes = (
+        _scan_openapi(repo_root)
+        + _scan_fastapi_ast(repo_root)
+        + _scan_js_routes(repo_root)
+        + scan_django_drf_routes(repo_root)
+    )
     unique: list[RouteInfo] = []
     for route in sorted(all_routes, key=lambda r: (r.path, r.method)):
         key = (route.method, route.path)

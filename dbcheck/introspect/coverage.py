@@ -28,10 +28,13 @@ def compute_coverage(
 
     route_keys = [f"{r.method} {r.path}" for r in routes]
     hit_routes: set[str] = set()
-    for route in routes:
-        regex = _route_to_regex(route.path)
-        for method, raw_path in called_endpoints:
-            path_only = raw_path.split("?")[0]
+    # A literal action such as /bookmarks/shared/ also matches /bookmarks/{pk}/.
+    # Attribute each request to the most specific matching route only.
+    candidates = sorted(routes, key=lambda r: r.path.count("{") + r.path.count(":"))
+    patterns = [(r, _route_to_regex(r.path)) for r in candidates]
+    for method, raw_path in called_endpoints:
+        path_only = raw_path.split("?")[0]
+        for route, regex in patterns:
             if method.upper() == route.method.upper() and regex.match(path_only):
                 hit_routes.add(f"{route.method} {route.path}")
                 break

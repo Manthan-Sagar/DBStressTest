@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -32,9 +33,22 @@ def _scan_openapi(repo_root: Path) -> list[RouteInfo]:
     return routes
 
 
+def source_files(root: Path, suffixes: tuple[str, ...], skip: set[str]):
+    """Prune dependency trees before walking them, including Windows junctions."""
+    ignored = skip | {".git", ".dbcheck", ".venv", "node_modules", "__pycache__",
+                      ".next", "vendor", ".tox", ".cache"}
+    for base, dirs, files in os.walk(root):
+        folder = Path(base)
+        dirs[:] = [name for name in dirs if name not in ignored
+                   and not getattr(os.path, "isjunction", lambda _: False)(folder / name)]
+        for name in files:
+            if name.endswith(suffixes):
+                yield folder / name
+
+
 def _scan_fastapi_ast(repo_root: Path) -> list[RouteInfo]:
     routes: list[RouteInfo] = []
-    for py_file in sorted(repo_root.rglob("*.py")):
+    for py_file in sorted(source_files(repo_root, (".py",), {"dbcheck", "tests"})):
         rel_path = py_file.relative_to(repo_root)
         if set(rel_path.parts) & {".venv", "__pycache__", "node_modules", "dbcheck", "tests"}:
             continue
@@ -66,25 +80,22 @@ def _scan_fastapi_ast(repo_root: Path) -> list[RouteInfo]:
 def _scan_js_routes(repo_root: Path) -> list[RouteInfo]:
     pattern = re.compile(r"\b(?:app|router)\.(get|post|put|patch|delete)\(\s*['\"]([^'\"]+)['\"]")
     routes: list[RouteInfo] = []
-    for ext in ("*.js", "*.ts", "*.mjs"):
-        for js_file in sorted(repo_root.rglob(ext)):
-            rel_path = js_file.relative_to(repo_root)
-            if set(rel_path.parts) & {"node_modules", "dist", "build", ".venv"}:
-                continue
-            try:
-                lines = js_file.read_text(encoding="utf-8", errors="ignore").splitlines()
-            except OSError:
-                continue
-            rel = rel_path.as_posix()
-            for idx, line in enumerate(lines, start=1):
-                for match in pattern.finditer(line):
-                    routes.append(
-                        RouteInfo(
-                            method=match.group(1).upper(),
-                            path=match.group(2),
-                            source=f"{rel}:{idx}",
-                        )
+    for js_file in sorted(source_files(repo_root, (".js", ".ts", ".mjs"), {"dist", "build"})):
+        rel_path = js_file.relative_to(repo_root)
+        try:
+            lines = js_file.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except OSError:
+            continue
+        rel = rel_path.as_posix()
+        for idx, line in enumerate(lines, start=1):
+            for match in pattern.finditer(line):
+                routes.append(
+                    RouteInfo(
+                        method=match.group(1).upper(),
+                        path=match.group(2),
+                        source=f"{rel}:{idx}",
                     )
+                )
     return routes
 
 

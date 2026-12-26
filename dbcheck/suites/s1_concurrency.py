@@ -16,7 +16,7 @@ import psycopg
 from dbcheck.runtime.local_http import async_local_client
 from dbcheck.analyze.fingerprint import make_finding_id
 from dbcheck.analyze.shrinker import shrink_concurrency
-from dbcheck.config.schema import EndpointMetric, Finding, FlowSpec, PostgresConfig
+from dbcheck.config.schema import EndpointMetric, Finding, FlowSpec, FlowStep, PostgresConfig
 from dbcheck.runtime.docker_pg import emit_log_marker, log_segment
 from dbcheck.suites.flow_executor import (
     check_invariants,
@@ -52,6 +52,22 @@ async def _run_setup_steps(
     return ctx
 
 
+def _burst_requests(step: FlowStep, ctx: dict[str, Any], concurrency: int):
+    """Keep a stable prefix of worker inputs as the reproducer shrinks."""
+    cfg = step.attack
+    assert cfg is not None
+    if cfg.worker_vars and len(cfg.worker_vars) != cfg.concurrency:
+        raise ValueError(f"{step.id}: expected one workerVars entry per worker")
+    requests = []
+    for i in range(concurrency if cfg.worker_vars else 1):
+        local = {**ctx, **cfg.worker_vars[i]} if cfg.worker_vars else ctx
+        path = str(resolve_template(step.path, local))
+        if not path.startswith("/") or path.startswith(("//", "/\\")):
+            raise ValueError("Expected a relative worker path")
+        requests.append((path, resolve_template(step.headers, local), resolve_template(step.body, local)))
+    return requests if cfg.worker_vars else requests * concurrency
+
+
 async def _burst_trial(
     base_url: str,
     dsn: str,
@@ -61,21 +77,20 @@ async def _burst_trial(
     called_endpoints: list[tuple[str, str]],
 ) -> tuple[bool, dict[str, Any]]:
     step = flow.steps[step_idx]
+    assert step.attack is not None
     limits = httpx.Limits(
         max_connections=max(20, concurrency + 10),
         max_keepalive_connections=max(20, concurrency + 10),
     )
-    async with async_local_client(base_url=base_url, timeout=15.0, limits=limits) as client:
+    async with async_local_client(base_url=base_url, timeout=step.attack.timeout_ms / 1000, limits=limits) as client:
         ctx = await _run_setup_steps(client, dsn, flow, step_idx, called_endpoints)
-        path = str(resolve_template(step.path, ctx))
-        headers = resolve_template(step.headers, ctx)
-        body = resolve_template(step.body, ctx) if step.body is not None else None
-        called_endpoints.append((step.method, path))
+        requests = _burst_requests(step, ctx, concurrency)
+        called_endpoints.extend((step.method, path) for path, _, _ in requests)
 
         barrier = asyncio.Event()
         latencies: list[float] = []
 
-        async def _worker() -> tuple[int, str]:
+        async def _worker(path, headers, body) -> tuple[int, str]:
             await barrier.wait()
             t0 = time.perf_counter()
             kwargs: dict[str, Any] = {"headers": headers}
@@ -85,7 +100,7 @@ async def _burst_trial(
             latencies.append((time.perf_counter() - t0) * 1000.0)
             return resp.status_code, resp.text[:240]
 
-        tasks = [asyncio.create_task(_worker()) for _ in range(concurrency)]
+        tasks = [asyncio.create_task(_worker(*request)) for request in requests]
         # Yield briefly so every task is awaiting the barrier before releasing simultaneously.
         await asyncio.sleep(0.02)
         barrier.set()
@@ -106,11 +121,11 @@ async def _burst_trial(
         ctx["accepted"] = sum(200 <= status < 300 for status in statuses)
         violations = check_invariants(dsn, flow.invariants, ctx)
         if server_errors or any(c not in step.expect_status for c in statuses):
-            raise RuntimeError(f"{path}: inconclusive burst, HTTP {statuses}, errors={server_errors[:2]}")
+            raise RuntimeError(f"{step.id}: inconclusive burst, HTTP {statuses}, errors={server_errors[:2]}")
         failed = bool(violations)
         return failed, {
-            "path": path,
-            "body": body,
+            "path": step.path,
+            "body": step.body,
             "statuses": statuses,
             "server_errors": server_errors,
             "violations": violations,
@@ -233,7 +248,7 @@ async def run_s1_concurrency(
             endpoint_key = f"{step.method} {step.path}"
 
             if step.attack.mode == "same_key_burst":
-                fid = make_finding_id("lost_update", endpoint_key, flow.id)
+                fid = make_finding_id(step.attack.invariant_class, endpoint_key, flow.id)
                 if target_finding_id and fid != target_finding_id:
                     continue
                 failed, detail = await _burst_trial(
@@ -274,7 +289,7 @@ async def run_s1_concurrency(
                     findings.append(
                         Finding(
                             id=fid,
-                            finding_class="lost_update",
+                            finding_class=step.attack.invariant_class,
                             suite="s1_concurrency",
                             severity="high",
                             endpoint=endpoint_key,

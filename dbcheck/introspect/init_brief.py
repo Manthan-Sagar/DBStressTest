@@ -70,7 +70,7 @@ def render_init_brief(schema: SchemaInfo, routes: list[RouteInfo]) -> str:
             "- Cover every table and route listed above (or note why a route is excluded).",
             "- Add `invariants` SQL checks for balance, ledger conservation, stock, or status rules.",
             "- Attach `attack` modes where relevant: `same_key_burst`, `deadlock_pair`, `dual_limit`, `explain_probe`, `boundary`, `cascade_delete`, `pool_leak`.",
-            '- For a burst invariant use "expect":"${accepted}" to match successful writes, or "${concurrency}" for all workers. The shrinker changes the number of requests.',
+            '- For a burst invariant use "expect":"${accepted}" to match successful writes, or "${concurrency}" for all workers. Set workerVars to one dictionary per worker for distinct inputs. Use invariantClass="invariant_violation" for business rules other than lost updates.',
             '- For dual_limit set resultsPath to the returned array (e.g. "items", "data.results" or "$"). Both probes must return a positive and increasing number of items.',
             '- For stable offset lists with unique IDs use `"attack":{"mode":"pagination","resultsPath":"results","identity":"id","pageSize":10,"maxPages":3}`. Set limitParam and offsetParam for other parameter names. For scalar cursors use cursorParam and cursorPath (e.g. since and paging.since). For numbered pages use pageParam instead of offsetParam (pageStart defaults to 1). Enable uniqueIds only if each entity may occur once, including within a page.',
             "- Verify routes and authentication against the app. Static discovery can miss dynamic registrations.",

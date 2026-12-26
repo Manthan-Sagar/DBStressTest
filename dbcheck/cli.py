@@ -340,6 +340,7 @@ def _execute_suites(
 
 _MODES = {
     "lost_update": {"same_key_burst"},
+    "invariant_violation": {"same_key_burst"},
     "deadlock_40p01": {"deadlock_pair"},
     "n_plus_one": {"dual_limit"},
     "pagination_overlap": {"pagination"},
@@ -426,7 +427,7 @@ def verify(
         and any(step.attack and step.attack.mode in _MODES.get(original.finding_class, set())
                 and f"{step.method} {step.path}" == original.endpoint for step in flow.steps)
     ]
-    if len(matches) != 1 or (original.finding_class == "lost_update" and not matches[0].invariants):
+    if len(matches) != 1 or (original.finding_class in {"lost_update", "invariant_violation"} and not matches[0].invariants):
         raise typer.BadParameter("Original check missing or ambiguous in dbcheck.flows.json")
     report, _ = _execute_suites(
         repo_root, cfg, flows_file.model_copy(update={"flows": matches}), {suite}, scale_rows

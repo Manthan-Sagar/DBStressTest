@@ -1,23 +1,29 @@
-# Benchmark handoff, 26 December 2026, 11:24 IST
+# dbcheck Benchmark Handoff
 
-The user requested a checkpoint at 4% usage remaining. Resume the twelve-app loop in [BENCHMARK.md](BENCHMARK.md) on Windows. Work through one scored application at a time. Compare dbcheck with independent HTTP and SQL tests, improve it, rerun and commit regularly. Extend [RESULTS.md](RESULTS.md) with evidence and limitations. Report to the user at the end. This is supervised regression testing. Do not claim model training, token savings or overall readiness from these examples. Consult the user before major changes.
+Updated: 2026-12-26 (IST). Primary lead: Gemini Helium (xhigh). No Astra workers.
 
-## First actions
+## Constraints
+- Local disposable PostgreSQL 16 via Docker Desktop (`127.0.0.1` only). Keep Docker Desktop open. Never stop unrelated containers.
+- Base conda Python (`C:/Users/manth/anaconda3/python`).
+- Serial live runs to stay within memory.
+- No upstream edits, no real user data or external integrations, no secret commits, no pushes, no marker bypass.
+- Scoped commits only (`git commit --only -- ...`). Keep sibling `../dbcheck-NAME` generated configs and tokens untracked.
+- Freeze engine tree and shared flow patterns after app 8 (Umami), before holdouts 9-12 (Gitea, PLANKA, Outline, Saleor).
 
-1. Read AGENTS.md, HANDOFF.md, this file and the two reports above. Check git status, latest commits, experiments/scores and docker ps. The engine checkpoint is efff16c on main. The working tree at checkpoint also had active Helium fixture work under experiments/firefly and experiments/umami. Never sweep all untracked files into a commit.
-2. Shell job 80550 was running the Gotify after score. If successful in writing a scorecard it automatically stops its own container and runs Healthchecks before. It was launched before the pause request. Collect its output with write_stdin if still available. Check for gotify-after.json and healthchecks-before.json and for running Python CLI processes before retrying. Commit valid new scorecards. A missing score is not a pass. Do not edit dbcheck while scoring, since score.py rejects engine changes mid-run. Session 90381 kept Docker Desktop open at a Read-Host prompt. Leave Desktop running and avoid repeated restarts.
-3. Helium xhigh delegates already assigned to Vikunja/Firefly, Paperless/Umami, Gitea/PLANKA and Outline/Saleor should deliver their own completions. Check actual files and commits, avoid duplicate work. T3 said completion wakes the thread, no polling or waiting on delegates. No need to delegate more unless needed. User permits Helium xhigh (antigravity, gemini-helium, thought_level xhigh). Windows became slow under simultaneous builds. Prefer serial live runs.
-4. Use the base conda Python from C:/Users/manth/Documents/dbcheck. Each sibling ../dbcheck-NAME has its own local generated configs and disposable credentials. Use python experiments/score.py NAME before then after, or holdout for final four. Read per-app REPORT.md and audit.py for setup. Scores include exact engine tree, target revision and packet bytes. A valid findings run returns 1, a pass 0, incomplete 2. Check the packet and latest sibling .dbcheck/runs archive for details. Never commit raw flows, secrets or full logs. Use git add -- paths and git commit --only -m ... -- paths. Stop only dedicated test containers when done.
+## Completed (through commit `9ac377e`)
+- Controls: Linkding, Miniflux (`a4f4fab`, `4311795`, `scores/miniflux-control.json`).
+- 1 listmonk 6.2.0 (`44dddc5`, `6511825`, `scores/listmonk-before.json`, `scores/listmonk-after.json`).
+- 2 Mealie 3.33.0 (`e11e724`, `e01e817`, `a4404e8`, `scores/mealie-before.json`, `scores/mealie-after.json`).
+- 3 Gotify 3.2.0 (`784b417`, `efff16c`, `scores/gotify-before.json`, `scores/gotify-after.json`).
+- 4 Healthchecks 5.1 (`411d152`, `67ff1da`, `scores/healthchecks-before.json`, `scores/healthchecks-after.json`).
+- 5 Vikunja baseline recorded in `experiments/scores/vikunja-before.json` (board dual_limit inconclusive 3/3, flat tasks 5/50 at 13/13 SQL, 8 moves ok).
 
-## Evidence and remaining sequence
-
-- Controls. Miniflux two spills at WindowAgg, 1951 blocks each. Index warning false inference fixed. Demo passed all planted cases with 60s startup. Last pre-cursor unit run 93 passed, subsequent cursor/pagination/evidence subset 102 passed. No final full run yet. At end run python -m pytest -q --tb=short with DBCHECK_LINKDING=1 in PowerShell if sibling prepared. Check for generated tracked diffs.
-- 1 listmonk complete. Catalog crash fixed, 20 unique in 30 positions on two overlapping-list sorts, both reproduced 2/2. Clean single-list controls. Numbered pageParam and opt-in uniqueIds. Local independent review folder ../dbcheck-listmonk/.dbcheck/independent port 55460. Main sibling flows also corrected.
-- 2 Mealie complete. Independent review copy ../dbcheck-mealie/.dbcheck/independent port 55461. Empty suggestions previously given a clean slope, now inconclusive. Populated suggestions 180 to 619 calls, independent 176 to 615 SELECTs and four sample sizes. Replayed real log markers and recovered 615 plans. See RESULTS.md for post-run stale array correction. Original application fixtures committed 99e8b46. No upstream patches.
-- 3 Gotify baseline 15ab79b took 487s. Counts 2/2 and 3/3, high filter rejection on application history agrees with audit. Startup manager in plugin/manager.go loads apps per user then plugin config and updates per app even with plugins disabled. Direct mid-start snapshot at 11:21:16 showed 500 plugin SELECTs and 500 application UPDATEs. Commit 784b417 adds startup counts, efff16c adds bounded scalar cursor traversal. Check after score for 100 x 200 unique IDs using since=20001. Concurrent insert and exact SQL order were tested only in the separate audit. Summarize in RESULTS.md.
-- 4 Healthchecks. Independent 20 pings persisted, 115 retained but 100 exposed as designed. Baseline invariants hard-code 20, invalid for shrunken bursts. Local untracked notes experiments/.dbcheck/next contain untested text drafts for dynamic accepted/concurrency, S1 metrics and worker inputs. Read and adapt manually after baseline, do not blindly execute. Verify at two burst sizes and add tests. Update Gotify fixed count 10 as appropriate.
-- 5 Vikunja dbd98af. Board returns three buckets at both limits, so measure flat tasks or use explain_probe for board. Exercise conflicting moves with workerVars across buckets 1,2,3, check done iff bucket 3 and single membership. WIP view 2 bucket 5 admits 2 of 8 workers on tasks 11..18, remaining HTTP 412. See audit.py. Verify against SQL.
-- 6 Firefly III. Check fixture completion. Reconcile transfers using accepted requests and balances.
-- 7 Paperless 4980f3d. Audit found tags__name__icontains=grp- duplicates, 45 distinct in 100 and 3600 API vs 1600 SQL. Run original dual_limit before, then numbered pageParam=page, limitParam=page_size, resultsPath=results, uniqueIds=true, pageSize=25 maxPages=4 against both affected and clean paths. Verify this transfers from listmonk.
-- 8 Umami. Check fixture completion. Compare timezone buckets with stored events. Before freeze also ensure S2 measurement and warmup send configured JSON bodies on POST like capture does. Test generic behavior. No tuning to holdout outcomes.
-- Freeze engine and shared patterns in git after 8. 9 Gitea 4aa09b1, 10 PLANKA, 11 Outline 08cc853, 12 Saleor. Only preparation authorized during initial stage, no scored checks on those yet. After freeze use the same engine tree for all four, run independent audits and preserve any gaps. Separate detector misses, setup failures, unmeasured work and verified findings. Complete detailed report and commit.
+## Current checkpoint (in progress)
+- Pending reviewed engine edits (26/26 targeted pytest passing): route dir pruning (`routes.py`, `django_routes.py`), `workerVars`, `invariantClass`, and `timeoutMs` (`schema.py`, `cli.py`, `init_brief.py`, `s1_concurrency.py`, `tests/test_burst.py`, `tests/test_django_routes.py`).
+- Next: commit reviewed engine edits + `vikunja-before.json` + `experiments/vikunja/extend.py`, run `extend.py`, score Vikunja `after`.
+- 6 Firefly III (`9ac377e`): prepared; set `timeoutMs=120000` for `before` only, then `prepare.py --after`; run `target.py cleanup` after each run; verify duplicate-transfer race independently.
+- 7 Paperless-ngx: prepared; run `before` (dual limits) then `after` (numbered pagination `pageParam=page`, `limitParam=page_size`, `uniqueIds=true`, `pageSize=25`, `maxPages=4` + clean controls).
+- 8 Umami (`e091330`): prepared; fix generic S2 POST JSON body on warmup/measurement, test, verify timezone/DST, score `before`/`after`.
+- Engine freeze after app 8.
+- Holdouts 9-12: Gitea (prepared), Outline (prepared, restart `dbcheck-outline-redis`), PLANKA (uncommitted `smoke.py` to review), Saleor (uncommitted edits + `smoke.py`, ~1430 migrations, >=720s).
+- End: full `pytest` (incl `DBCHECK_LINKDING=1` where available), update `experiments/RESULTS.md`, clean scoped temp resources, commit.

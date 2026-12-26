@@ -7,7 +7,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from dbcheck.introspect.routes import HTTP_METHODS, RouteInfo
+from dbcheck.introspect.routes import HTTP_METHODS, RouteInfo, source_files
 
 SKIP_DIRS = {".venv", "venv", "__pycache__", "node_modules", "dbcheck", "tests", "tests_e2e", "migrations"}
 DJANGO_URL_MODS = {"django.urls", "django.urls.conf", "django.conf.urls"}
@@ -525,7 +525,7 @@ class _DjangoScanner:
     def _find_root_urlconfs(self) -> list[str]:
         roots: list[str] = []
         fallback_urls: list[str] = []
-        for py_file in sorted(self.repo_root.rglob("*.py")):
+        for py_file in sorted(source_files(self.repo_root, (".py",), SKIP_DIRS)):
             rel_path = py_file.relative_to(self.repo_root)
             if set(rel_path.parts) & SKIP_DIRS:
                 continue

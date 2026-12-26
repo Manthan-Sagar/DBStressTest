@@ -181,3 +181,12 @@ def test_literal_action_does_not_count_as_retrieve():
                               [("GET", "/api/items/shared/?limit=10")])
     assert result.routes_hit == 1
     assert result.untested_routes == ["GET /api/items/{pk}/"]
+
+
+def test_generated_package_trees_are_pruned(tmp_path):
+    from dbcheck.introspect.routes import discover_routes
+    for folder in ("src", ".dbcheck/cache", "client/node_modules/sub", ".next"):
+        path = tmp_path / folder
+        path.mkdir(parents=True, exist_ok=True)
+        (path / "routes.js").write_text(f'app.get("/{folder}", fn)')
+    assert [r.path for r in discover_routes(tmp_path)] == ["/src"]

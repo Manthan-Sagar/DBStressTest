@@ -83,6 +83,9 @@ class AttackSpec(BaseModel):
         "pool_leak",
     ]
     concurrency: int = Field(default=20, ge=2)
+    invariant_class: Literal["lost_update", "invariant_violation"] = Field(default="lost_update", alias="invariantClass")
+    timeout_ms: int = Field(default=15000, alias="timeoutMs", ge=1, le=600000)
+    worker_vars: list[dict[str, Any]] = Field(default_factory=list, alias="workerVars")
     trials: int = Field(default=10, ge=1)
     small_limit: int = Field(default=5, alias="smallLimit")
     large_limit: int = Field(default=50, alias="largeLimit")

@@ -1,0 +1,107 @@
+{
+  "engineTree": "9f1e4fa1aa8ead0ce31fdcc9f75eeb07eb7b9c9d",
+  "target": "69a5f97cf68a876a313444642949f3c3f8d12138",
+  "packetBytes": 371,
+  "status": "INCONCLUSIVE",
+  "runId": "69a5f97-20261226T101840Z",
+  "pgVersion": "16.16",
+  "scaleRows": 10183,
+  "durationMs": 117438,
+  "summary": {
+    "bugs": 0,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [],
+  "metrics": [
+    {
+      "p50Ms": 41.32,
+      "p95Ms": 73.65,
+      "p99Ms": 73.65,
+      "queries": 13,
+      "sharedBlocks": 50,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 1087.94,
+      "p95Ms": 1242.09,
+      "p99Ms": 1242.09,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 181,
+      "repeated": [
+        {
+          "operation": "SELECT",
+          "relation": "public",
+          "calls": 171
+        }
+      ]
+    },
+    {
+      "flow": "kanban_board_dual_limit",
+      "step": "board",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "queries": [
+        20,
+        20
+      ],
+      "inconclusive": "board: inconclusive dual_limit: requested 5/50, received 3/3. Check limitParam, resultsPath and fixture size."
+    },
+    {
+      "flow": "project_tasks_dual_limit",
+      "step": "tasks",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        13,
+        13
+      ],
+      "slope": 0.0,
+      "plans": 13
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 181,
+      "repeated": [
+        {
+          "operation": "SELECT",
+          "relation": "public",
+          "calls": 171
+        }
+      ]
+    },
+    {
+      "flow": "move_task_same_bucket_burst",
+      "step": "move",
+      "mode": "same_key_burst",
+      "concurrency": 8,
+      "accepted": 8,
+      "invariants": 2,
+      "violations": 0
+    }
+  ]
+}

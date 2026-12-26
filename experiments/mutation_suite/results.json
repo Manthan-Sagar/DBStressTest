@@ -1,28 +1,21 @@
 {
-  "engineTree": "d5fdc20c83f72a83bcff5df135ba5d0388c7168d",
+  "engineTree": "ff22dfc5a19f92e4253028e7abe695549871afcd",
   "cliExit": 1,
   "caught": {
+    "cursor_skip_bug": "pagination_mismatch",
     "deadlock_bug": "deadlock_40p01",
     "debit_bug": "lost_update",
     "redeem_bug": "invariant_violation",
     "search_n1_bug": "n_plus_one",
+    "soft_delete_bug": "pagination_mismatch",
     "tags_any_bug": "pagination_overlap",
     "wrong_total_bug": "total_mismatch"
   },
-  "missed": {
-    "cursor_skip_bug": {
-      "bug": "off-by-one keyset cursor skips 1 row per page",
-      "inconclusive": null
-    },
-    "soft_delete_bug": {
-      "bug": "list leaks soft-deleted rows",
-      "inconclusive": null
-    }
-  },
+  "missed": {},
   "falsePositives": {},
   "summary": {
-    "tp": 6,
-    "fn": 2,
+    "tp": 8,
+    "fn": 0,
     "fp": 0,
     "controlsClean": 4,
     "totalBugs": 8,
@@ -112,7 +105,8 @@
         53
       ],
       "slope": 1.0,
-      "plans": 51
+      "plans": 51,
+      "planSource": "auto_explain"
     },
     {
       "flow": "soft_delete_bug",
@@ -157,7 +151,8 @@
       "concurrency": 6,
       "accepted": 6,
       "invariants": 1,
-      "violations": 1
+      "violations": 1,
+      "singleActiveSession": true
     },
     {
       "flow": "redeem_clean",
@@ -166,7 +161,8 @@
       "concurrency": 6,
       "accepted": 1,
       "invariants": 1,
-      "violations": 0
+      "violations": 0,
+      "singleActiveSession": true
     },
     {
       "flow": "debit_bug",
@@ -175,7 +171,8 @@
       "concurrency": 6,
       "accepted": 6,
       "invariants": 1,
-      "violations": 1
+      "violations": 1,
+      "singleActiveSession": true
     }
   ]
 }

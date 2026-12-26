@@ -1,4 +1,4 @@
-"""Pagination correctness detector: detects duplicate IDs across offset pages."""
+"""Pagination correctness detector: detects duplicate IDs on offset and numbered pages."""
 
 from __future__ import annotations
 
@@ -40,7 +40,7 @@ def _extract_page_entries(
         cur: Any = response.json()
     except ValueError as exc:
         raise RuntimeError(
-            f"{step_id}: pagination response at {cfg.offset_param}={offset} is not valid JSON"
+            f"{step_id}: pagination response at {cfg.position_param}={offset} is not valid JSON"
         ) from exc
 
     path = cfg.results_path.removeprefix("$.")
@@ -48,31 +48,31 @@ def _extract_page_entries(
         if not isinstance(cur, dict) or seg not in cur:
             raise RuntimeError(
                 f"{step_id}: pagination results_path {cfg.results_path!r} not found "
-                f"at {cfg.offset_param}={offset}"
+                f"at {cfg.position_param}={offset}"
             )
         cur = cur[seg]
 
     if not isinstance(cur, list):
         raise RuntimeError(
             f"{step_id}: pagination results_path {cfg.results_path!r} expected list "
-            f"at {cfg.offset_param}={offset}, got {type(cur).__name__}"
+            f"at {cfg.position_param}={offset}, got {type(cur).__name__}"
         )
 
     if len(cur) > cfg.page_size:
         raise RuntimeError(
             f"{step_id}: {cfg.limit_param}={cfg.page_size} returned {len(cur)} items "
-            f"at {cfg.offset_param}={offset} ({cfg.limit_param} ignored or misconfigured)"
+            f"at {cfg.position_param}={offset} ({cfg.limit_param} ignored or misconfigured)"
         )
 
     entries: list[tuple[tuple[str, Any], Any]] = []
     for idx, item in enumerate(cur):
         if not isinstance(item, dict):
             raise RuntimeError(
-                f"{step_id}: pagination item[{idx}] at {cfg.offset_param}={offset} is not an object"
+                f"{step_id}: pagination item[{idx}] at {cfg.position_param}={offset} is not an object"
             )
         if cfg.identity not in item:
             raise RuntimeError(
-                f"{step_id}: pagination item[{idx}] at {cfg.offset_param}={offset} "
+                f"{step_id}: pagination item[{idx}] at {cfg.position_param}={offset} "
                 f"missing identity {cfg.identity!r}"
             )
         raw_id = item[cfg.identity]
@@ -82,7 +82,7 @@ def _extract_page_entries(
             or (isinstance(raw_id, float) and not math.isfinite(raw_id))
         ):
             raise RuntimeError(
-                f"{step_id}: pagination item[{idx}] at {cfg.offset_param}={offset} "
+                f"{step_id}: pagination item[{idx}] at {cfg.position_param}={offset} "
                 f"has non-scalar identity {cfg.identity!r}={raw_id!r}"
             )
         entries.append(((type(raw_id).__name__, raw_id), raw_id))
@@ -100,7 +100,7 @@ def _format_sample_ids(sample_ids: list[Any]) -> str:
 
 
 def _format_pairs(pairs: list[tuple[int, int]]) -> str:
-    shown = ", ".join(f"{a}&{b}" for a, b in pairs[:_MAX_EVIDENCE_PAIRS])
+    shown = ", ".join((f"{a}&{b}" if a != b else f"{a} (within page)") for a, b in pairs[:_MAX_EVIDENCE_PAIRS])
     if len(pairs) > _MAX_EVIDENCE_PAIRS:
         shown += f", +{len(pairs) - _MAX_EVIDENCE_PAIRS}"
     return shown
@@ -124,39 +124,32 @@ async def _sweep_pages(
     prev_offset = 0
 
     for page_idx in range(cfg.max_pages):
-        offset = page_idx * cfg.page_size
+        offset = cfg.position(page_idx)
         url = set_query_param(resolved_path, cfg.limit_param, cfg.page_size)
-        url = set_query_param(url, cfg.offset_param, offset)
+        url = set_query_param(url, cfg.position_param, offset)
         called_endpoints.append((step.method, url))
 
         resp = await client.get(url, headers=headers)
         check_status(step, resp)
         entries = _extract_page_entries(step.id, resp, cfg, offset)
 
-        if page_idx == 0:
-            if not entries:
-                raise RuntimeError(
-                    f"{step.id}: pagination probe saw 0 items at {cfg.offset_param}=0 "
-                    f"(insufficient data)"
-                )
-            pages.append((offset, entries))
-            for key, _ in entries:
-                first_seen.setdefault(key, offset)
-            prev_keys = [key for key, _ in entries]
-            prev_offset = offset
-            continue
+        if page_idx == 0 and not entries:
+            raise RuntimeError(
+                f"{step.id}: pagination probe saw 0 items at {cfg.position_param}={offset} "
+                f"(insufficient data)"
+            )
 
-        # A short first page must be probed at offset=page_size to catch ignored/capped limit.
-        if len(pages[0][1]) < cfg.page_size:
+        # Probe one more page after a short first response to catch a silently capped limit.
+        if page_idx == 1 and len(pages[0][1]) < cfg.page_size:
             if entries:
                 raise RuntimeError(
-                    f"{step.id}: {cfg.offset_param}=0 returned {len(pages[0][1])}<{cfg.page_size} "
-                    f"items but {cfg.offset_param}={offset} returned {len(entries)} "
+                    f"{step.id}: {cfg.position_param}={cfg.position(0)} returned {len(pages[0][1])}<{cfg.page_size} "
+                    f"items but {cfg.position_param}={offset} returned {len(entries)} "
                     f"({cfg.limit_param} ignored or capped)"
                 )
             raise RuntimeError(
                 f"{step.id}: insufficient data for pagination check "
-                f"({len(pages[0][1])} items at {cfg.offset_param}=0, 0 at {cfg.offset_param}={offset}; "
+                f"({len(pages[0][1])} items at {cfg.position_param}={cfg.position(0)}, 0 at {cfg.position_param}={offset}; "
                 f"lower page_size or seed more rows)"
             )
 
@@ -166,8 +159,8 @@ async def _sweep_pages(
         page_keys = [key for key, _ in entries]
         if prev_keys is not None and page_keys == prev_keys:
             raise RuntimeError(
-                f"{step.id}: identical ID sequence at {cfg.offset_param}={prev_offset} "
-                f"and {cfg.offset_param}={offset} ({cfg.offset_param} ignored or misconfigured)"
+                f"{step.id}: identical ID sequence at {cfg.position_param}={prev_offset} "
+                f"and {cfg.position_param}={offset} ({cfg.position_param} ignored or misconfigured)"
             )
 
         pages.append((offset, entries))
@@ -175,7 +168,7 @@ async def _sweep_pages(
             prev_page_offset = first_seen.get(key)
             if prev_page_offset is None:
                 first_seen[key] = offset
-            elif prev_page_offset != offset:
+            elif prev_page_offset != offset or cfg.unique_ids:
                 pair = (prev_page_offset, offset)
                 if pair not in overlap_pairs_seen:
                     overlap_pairs_seen.add(pair)
@@ -186,13 +179,13 @@ async def _sweep_pages(
 
         prev_keys = page_keys
         prev_offset = offset
-        if len(entries) < cfg.page_size:
+        if page_idx and len(entries) < cfg.page_size:
             break
 
     if len(pages) < 2:
         raise RuntimeError(
             f"{step.id}: insufficient data for pagination check "
-            f"(1 page of {len(pages[0][1])} items, 0 at {cfg.offset_param}={cfg.page_size}; "
+            f"(1 page of {len(pages[0][1])} items, 0 at {cfg.position_param}={cfg.position(1)}; "
             f"lower page_size or seed more rows)"
         )
 
@@ -216,13 +209,13 @@ async def check_pagination(
     *,
     probes: list[dict[str, Any]] | None = None,
 ) -> list[Finding]:
-    """Fetch bounded offset pages and emit a confirmed finding when IDs overlap across pages."""
+    """Check bounded pages for repeatable identity collisions."""
     cfg = step.attack
     if cfg is None or cfg.mode != "pagination" or step.method != "GET":
         raise RuntimeError(f"{step.id}: pagination requires GET")
-    if not cfg.identity.strip() or not cfg.limit_param.strip() or not cfg.offset_param.strip():
+    if not cfg.identity.strip() or not cfg.limit_param.strip() or not cfg.position_param.strip():
         raise RuntimeError(f"{step.id}: identity and parameter names cannot be blank")
-    if cfg.limit_param == cfg.offset_param:
+    if cfg.limit_param == cfg.position_param:
         raise RuntimeError(f"{step.id}: limit_param and offset_param must differ")
     if any(not part.strip() for part in cfg.results_path.split(".")):
         raise RuntimeError(f"{step.id}: invalid results_path")
@@ -230,14 +223,15 @@ async def check_pagination(
     if probes is not None:
         probes.append({"flow": flow_id, "step": step.id, "mode": "pagination",
                        "pageLengths": [len(entries) for _, entries in first.pages],
-                       "distinctIds": first.distinct_ids, "crossPageDuplicates": len(first.duplicate_ids)})
+                       "distinctIds": first.distinct_ids, "duplicateIds": len(first.duplicate_ids),
+                       "positionParam": cfg.position_param, "uniqueIds": cfg.unique_ids})
     if not first.overlap_pairs:
         return []
 
     second = await _sweep_pages(client, step, resolved_path, headers, called_endpoints, cfg)
     if not second.overlap_pairs:
         raise RuntimeError(
-            f"{step.id}: pagination overlap at {cfg.offset_param} "
+            f"{step.id}: pagination overlap at {cfg.position_param} "
             f"{_format_pairs(first.overlap_pairs)} did not reproduce on repeat sweep "
             f"(data changed or ordering is unstable)"
         )
@@ -261,12 +255,12 @@ async def check_pagination(
             endpoint=endpoint_key,
             trigger=(
                 f"GET {resolved_path} ({cfg.limit_param}={cfg.page_size}, "
-                f"{cfg.offset_param}=0..{last_offset})"
+                f"{cfg.position_param}={cfg.position(0)}..{last_offset})"
             ),
             evidence=(
                 f"{dup_count} dup {cfg.identity} "
                 f"({second.distinct_ids}/{second.total_positions} unique) "
-                f"across {cfg.offset_param} {pairs_str}; "
+                f"at {cfg.position_param} {pairs_str}; "
                 f"sample={sample_str}; repeat=2/2 ({repeat_label})"
             ),
             repro_confirm="2/2",
@@ -275,7 +269,7 @@ async def check_pagination(
             metrics={
                 "pageSize": cfg.page_size,
                 "pagesFetched": len(second.pages),
-                "offsets": offsets,
+                ("pages" if cfg.page_param else "offsets"): offsets,
                 "totalPositions": second.total_positions,
                 "distinctIds": second.distinct_ids,
                 "duplicateCount": dup_count,

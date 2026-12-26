@@ -66,7 +66,8 @@ async def test_clean_disjoint_pages_bounded_requests() -> None:
 
     assert findings == []
     assert probes == [{"flow": "bookmarks", "step": "list_bookmarks", "mode": "pagination",
-                       "pageLengths": [10, 10, 10], "distinctIds": 30, "crossPageDuplicates": 0}]
+                       "pageLengths": [10, 10, 10], "distinctIds": 30, "duplicateIds": 0, "positionParam": "offset",
+                       "uniqueIds": False}]
     assert len(seen) == 3
     assert len(called) == 3
     assert [int(_params(r)["offset"][0]) for r in seen] == [0, 10, 20]
@@ -346,3 +347,32 @@ async def test_invalid_config_raises(step_kwargs: dict[str, Any], match: str) ->
         with pytest.raises((ValueError, RuntimeError), match=match):
             step = _make_step(**step_kwargs)
             await check_pagination(client, step, "flow1", "/api/bookmarks/", {}, [])
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("first", [0, 1])
+@pytest.mark.parametrize("strict", [False, True])
+async def test_numbered_pages_and_opt_in_within_page_duplicates(first, strict):
+    seen = []
+    def handler(request):
+        params = _params(request)
+        assert "offset" not in params and params["per_page"] == ["3"]
+        assert params["list_id"] == ["5", "7"]
+        page = int(params["page"][0])
+        seen.append(page)
+        ids = [9, 9, 8] if page == first else [7, 6]
+        return httpx.Response(200, json={"data": {"results": [{"id": n} for n in ids]}})
+
+    step = _make_step(path="/subscribers?list_id=5&list_id=7&page=99", pageParam="page",
+                      pageStart=first, limitParam="per_page", resultsPath="data.results",
+                      pageSize=3, uniqueIds=strict)
+    async with _client(handler) as client:
+        findings = await check_pagination(client, step, "subscribers", step.path, {}, [])
+    assert seen == [first, first + 1] * (2 if strict else 1)
+    assert len(findings) == int(strict)
+    if strict:
+        finding, = findings
+        assert finding.metrics["pages"] == [first, first + 1]
+        assert finding.metrics["duplicateCount"] == 1
+        assert "within page" in finding.evidence
+        assert "offset" not in finding.trigger

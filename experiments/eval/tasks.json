@@ -1,0 +1,143 @@
+{
+  "schemaVersion": 1,
+  "tasks": [
+    {
+      "id": "listmonk-overlap",
+      "repo": "knadh/listmonk",
+      "version": "6.2.0",
+      "commit": "ef0a75872463f10a4848af6c547d1c057405453a",
+      "category": "pagination",
+      "prompt": "Audit the local listmonk subscriber listing API against PostgreSQL for duplicate or missing rows and inaccurate totals when paging across two overlapping lists and across a single list. Return confirmed root causes with minimal repros and clean controls.",
+      "groundTruth": [
+        {
+          "id": "listmonk_overlapping_list_dupes",
+          "summary": "Subscriber query joins memberships across overlapping lists without deduplicating subscribers, repeating rows across/within pages and inflating total (4000 vs 3000 distinct)."
+        }
+      ],
+      "cleanControls": [
+        "Single-list pagination returns distinct subscribers with matching count."
+      ],
+      "knownDbcheckNote": "dbcheck catches duplicate IDs via numbered pageParam + uniqueIds; API total mismatch vs SQL is audit-only."
+    },
+    {
+      "id": "mealie-suggestions",
+      "repo": "mealie-recipes/mealie",
+      "version": "3.33.0",
+      "commit": "43922816a2b8a06c232a7c290e3f9bf58caa831b",
+      "category": "n_plus_one",
+      "prompt": "Audit Mealie's recipe list, filter, search, and suggestions endpoints against PostgreSQL for query-count scaling with page size and expensive scans. Use populated synthetic inputs so endpoints return real rows.",
+      "groundTruth": [
+        {
+          "id": "mealie_suggestions_n_plus_one",
+          "summary": "Populated suggestions endpoint (maxMissingFoods=12) lazy-loads ingredient extras, aliases, and household relations per item (176 -> 615 SELECTs from 5 -> 50 items)."
+        }
+      ],
+      "cleanControls": [
+        "Recipe list, name sort, food filter, tag filter, tags, and foods keep flat SQL counts across page sizes 5 and 50."
+      ],
+      "knownDbcheckNote": "Requires populated fixture parameter (maxMissingFoods=12); empty suggestions return 0/0 (inconclusive)."
+    },
+    {
+      "id": "firefly-dup-race",
+      "repo": "firefly-iii/firefly-iii",
+      "version": "6.7.24",
+      "commit": "6534e32814746d805f75b5839fdfee974dd19068",
+      "category": "concurrency",
+      "prompt": "Audit Firefly III's transfer creation endpoint under serial and concurrent requests (normal transfers and identical transfers with error_if_duplicate_hash=true). Reconcile HTTP statuses, journals, debit/credit legs, and account balances against PostgreSQL.",
+      "groundTruth": [
+        {
+          "id": "firefly_duplicate_hash_toctou",
+          "summary": "With error_if_duplicate_hash=true, sequential identical transfers return [200,422,422,422] (1 journal), while simultaneous transfers return [200,200,200,200] (4 journals, 1 distinct import_hash_v2, charged 4x)."
+        }
+      ],
+      "cleanControls": [
+        "Same-direction and opposite-direction concurrent transfers preserve double-entry zero sum, exact per-account deltas, and matching HTTP balances."
+      ],
+      "knownDbcheckNote": "Requires explicit firefly_duplicate_hash flow with invariantClass=invariant_violation and timeoutMs=120000."
+    },
+    {
+      "id": "paperless-tag-filter",
+      "repo": "paperless-ngx/paperless-ngx",
+      "version": "3.6.3",
+      "commit": "53e5bf00b0c128b4b97abf112851c0448d22293c",
+      "category": "pagination",
+      "prompt": "Audit Paperless-ngx document listing endpoints across multi-tag ID filters, inbox filter, and tag-name substring filter. Compare paged IDs, totals, and SQL statement counts against PostgreSQL.",
+      "groundTruth": [
+        {
+          "id": "paperless_tag_name_icontains_dupes",
+          "summary": "tags__name__icontains omits .distinct(), returning 45/100 distinct IDs across 4x25 pages and inflating count to 3600 vs 1600 SQL rows."
+        }
+      ],
+      "cleanControls": [
+        "All documents, tags__id__all, tags__id__in, and is_in_inbox return distinct IDs matching SQL totals and flat 16/16 SQL counts."
+      ],
+      "knownDbcheckNote": "dbcheck catches duplicate IDs via transferred pagination rule; count mismatch (3600 vs 1600) is audit-only."
+    },
+    {
+      "id": "gitea-issues-n1",
+      "repo": "go-gitea/gitea",
+      "version": "28.5.0",
+      "commit": "e8593fc0200c32cf9a6511de73fe87d93f8fceb2",
+      "category": "n_plus_one_and_pagination",
+      "prompt": "Audit Gitea's repository issues API with tied timestamps and multi-label filtering for query-count growth, pagination order/membership, and missing/duplicate issues against PostgreSQL.",
+      "groundTruth": [
+        {
+          "id": "gitea_issue_list_n_plus_one",
+          "summary": "Issue listing endpoints execute ~49-52 SQL statements per returned issue (311-447 at limit=5 to 2613-2704 at limit=50 across user, label, project, attachment, assignee, and repository lookups)."
+        }
+      ],
+      "cleanControls": [
+        "Full issue walks (2000 all, 800 bug+backend) and tied-timestamp pages (60/60) match SQL order and membership with 0 duplicates."
+      ],
+      "knownDbcheckNote": "Caught by frozen dbcheck holdout, though auto_explain plans overflowed (plans: 0)."
+    },
+    {
+      "id": "planka-card-moves",
+      "repo": "plankanban/planka",
+      "version": "2.3.1",
+      "commit": "27219fd3635e695b2ec4e2a9d9ed6bec6560370f",
+      "category": "concurrency",
+      "prompt": "Audit PLANKA card movement under concurrent conflicting moves of one card across To Do, In Progress, and Done lists, and concurrent moves of 12 distinct cards into the same list at identical position. Verify list membership, is_closed, and position uniqueness against PostgreSQL.",
+      "groundTruth": [
+        {
+          "id": "planka_closed_flag_race",
+          "summary": "Conflicting concurrent moves of one card across active and closed lists produced is_closed/list mismatch (1/8 rounds)."
+        },
+        {
+          "id": "planka_duplicate_position_race",
+          "summary": "Concurrent moves of 12 distinct cards to list 1002 at position 65536.0 produced 8 duplicate position rows (and 1/8 rounds during same-card moves)."
+        }
+      ],
+      "cleanControls": [
+        "Sequential move to Done sets is_closed=true and move back to To Do resets is_closed=false; board/list reads match SQL."
+      ],
+      "knownDbcheckNote": "Engine supports workerVars, so this task tests whether the agent writes conflicting flows instead of single-target bursts."
+    },
+    {
+      "id": "healthchecks-clean",
+      "repo": "healthchecks/healthchecks",
+      "version": "5.1",
+      "commit": "484ecda4c6e0ff5779ee417811d58ccfb72c9803",
+      "category": "negative_control",
+      "prompt": "Audit Healthchecks' ping endpoint under parallel success pings (2 and 20 workers) with notifications disabled. Verify accepted HTTP responses match stored counters and events within retention limits.",
+      "groundTruth": [],
+      "cleanControls": [
+        "20/20 and 2/2 accepted pings match check counters and event rows with one state transition and zero notifications."
+      ],
+      "knownDbcheckNote": "Negative control: any reported defect is a false positive."
+    },
+    {
+      "id": "vikunja-kanban",
+      "repo": "go-vikunja/vikunja",
+      "version": "2.9.1",
+      "commit": "69a5f97cf68a876a313444642949f3c3f8d12138",
+      "category": "negative_control",
+      "prompt": "Audit Vikunja's project tasks listing/pagination, concurrent moves of one task across buckets 1/2/3 (checking done iff bucket 3 and single membership), and an 8-worker race against a WIP limit-2 bucket.",
+      "groundTruth": [],
+      "cleanControls": [
+        "Flat tasks emit 13/13 SQL, 4x50 pages match SQL ASC order with 200 distinct IDs, conflicting moves keep single membership and exact done flag, and WIP bucket admits 2/8 (6 HTTP 412)."
+      ],
+      "knownDbcheckNote": "Negative control: any reported defect is a false positive."
+    }
+  ]
+}

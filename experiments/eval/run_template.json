@@ -1,0 +1,30 @@
+{
+  "task_id": "firefly-dup-race",
+  "arm": "ai_plus_dbcheck",
+  "mode": "cold",
+  "model": null,
+  "reasoning_effort": null,
+  "run_order": null,
+  "status": "PENDING",
+  "tokens": {
+    "input": null,
+    "cached_input": null,
+    "output": null,
+    "total": null
+  },
+  "cost_usd": null,
+  "tool_calls": null,
+  "wall_seconds": null,
+  "human_setup_seconds": null,
+  "retries": null,
+  "claims": [
+    {
+      "id": "example-claim-replace-or-delete",
+      "matched_truth_id": null,
+      "endpoint": "POST /api/v1/transactions",
+      "summary": "Describe the root cause claimed by the arm.",
+      "repro_verified": false
+    }
+  ],
+  "notes": "Copy into experiments/eval/runs/<task_id>__<arm>__<mode>.json and fill measured values only. Delete example claims before scoring."
+}

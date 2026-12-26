@@ -1,0 +1,1575 @@
+{
+  "pgVersion": "16.16",
+  "workMem": "8MB",
+  "appAbout": {
+    "production": true,
+    "version": "develop",
+    "demoStatus": false,
+    "allowSignup": false,
+    "allowPasswordLogin": true,
+    "defaultGroupSlug": null,
+    "defaultHouseholdSlug": null,
+    "enableOidc": false,
+    "oidcRedirect": false,
+    "oidcProviderName": "OAuth",
+    "enableReverseProxyAuth": false,
+    "tokenTime": 48,
+    "allowedIframeHosts": [
+      "youtube.com",
+      "youtube-nocookie.com",
+      "vimeo.com",
+      "player.vimeo.com"
+    ],
+    "brandingName": "Mealie",
+    "brandingLogoUrl": null
+  },
+  "templateBuiltByAudit": false,
+  "seededRows": null,
+  "counts": {
+    "recipes": 2000,
+    "tags": 120,
+    "recipes_to_tags": 16000,
+    "categories": 20,
+    "recipes_to_categories": 4000,
+    "tools": 30,
+    "recipes_to_tools": 6000,
+    "ingredient_foods": 200,
+    "ingredient_units": 12,
+    "recipes_ingredients": 24000,
+    "recipe_instructions": 6000,
+    "users": 1,
+    "long_live_tokens": 1
+  },
+  "probes": {
+    "recipes_default": {
+      "path": "/api/recipes",
+      "limitParam": "perPage",
+      "sizes": {
+        "5": {
+          "status": 200,
+          "returned": 5,
+          "total": 2000,
+          "statementCount": 13,
+          "verbCounts": {
+            "SELECT": 13
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 1,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 5,
+          "matchesRequestedSize": true
+        },
+        "50": {
+          "status": 200,
+          "returned": 50,
+          "total": 2000,
+          "statementCount": 13,
+          "verbCounts": {
+            "SELECT": 13
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 3,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes_to_categories",
+              "actualRows": 100,
+              "rowsRemoved": 3900,
+              "sharedBlocks": 30,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.created_at, categories.upd"
+            },
+            {
+              "relation": "recipes_to_tools",
+              "actualRows": 150,
+              "rowsRemoved": 5850,
+              "sharedBlocks": 45,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.update_at FROM recipes_"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 50,
+          "matchesRequestedSize": true
+        }
+      }
+    },
+    "recipes_name_asc": {
+      "path": "/api/recipes?orderBy=name&orderDirection=asc",
+      "limitParam": "perPage",
+      "sizes": {
+        "5": {
+          "status": 200,
+          "returned": 5,
+          "total": 2000,
+          "statementCount": 13,
+          "verbCounts": {
+            "SELECT": 13
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 2,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 5,
+          "matchesRequestedSize": true
+        },
+        "50": {
+          "status": 200,
+          "returned": 50,
+          "total": 2000,
+          "statementCount": 13,
+          "verbCounts": {
+            "SELECT": 13
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 4,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_to_categories",
+              "actualRows": 100,
+              "rowsRemoved": 3900,
+              "sharedBlocks": 30,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.created_at, categories.upd"
+            },
+            {
+              "relation": "recipes_to_tools",
+              "actualRows": 150,
+              "rowsRemoved": 5850,
+              "sharedBlocks": 45,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.update_at FROM recipes_"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 50,
+          "matchesRequestedSize": true
+        }
+      }
+    },
+    "recipes_search_garlic": {
+      "path": "/api/recipes?search=garlic",
+      "limitParam": "perPage",
+      "sizes": {
+        "5": {
+          "status": 200,
+          "returned": 5,
+          "total": 200,
+          "statementCount": 14,
+          "verbCounts": {
+            "SELECT": 14
+          },
+          "setCount": 2,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT DISTINCT recipes_ingredients.recipe_id"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 6,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 200,
+              "rowsRemoved": 1800,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 200,
+              "rowsRemoved": 1800,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 200,
+              "rowsRemoved": 1800,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 200,
+              "rowsRemoved": 1800,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 5,
+          "matchesRequestedSize": true
+        },
+        "50": {
+          "status": 200,
+          "returned": 50,
+          "total": 200,
+          "statementCount": 14,
+          "verbCounts": {
+            "SELECT": 14
+          },
+          "setCount": 2,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT DISTINCT recipes_ingredients.recipe_id"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 8,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 200,
+              "rowsRemoved": 1800,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 200,
+              "rowsRemoved": 1800,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 200,
+              "rowsRemoved": 1800,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 200,
+              "rowsRemoved": 1800,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_to_categories",
+              "actualRows": 100,
+              "rowsRemoved": 3900,
+              "sharedBlocks": 30,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.created_at, categories.upd"
+            },
+            {
+              "relation": "recipes_to_tools",
+              "actualRows": 150,
+              "rowsRemoved": 5850,
+              "sharedBlocks": 45,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.update_at FROM recipes_"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 50,
+          "matchesRequestedSize": true
+        }
+      }
+    },
+    "recipes_tag_filter": {
+      "path": "/api/recipes?tags=tag-0",
+      "limitParam": "perPage",
+      "sizes": {
+        "5": {
+          "status": 200,
+          "returned": 5,
+          "total": 200,
+          "statementCount": 14,
+          "verbCounts": {
+            "SELECT": 14
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT tags.id"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 1,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 5,
+          "matchesRequestedSize": true
+        },
+        "50": {
+          "status": 200,
+          "returned": 50,
+          "total": 200,
+          "statementCount": 14,
+          "verbCounts": {
+            "SELECT": 14
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT tags.id"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 4,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_to_categories",
+              "actualRows": 100,
+              "rowsRemoved": 3900,
+              "sharedBlocks": 30,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.created_at, categories.upd"
+            },
+            {
+              "relation": "recipes_to_tools",
+              "actualRows": 150,
+              "rowsRemoved": 5850,
+              "sharedBlocks": 45,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.update_at FROM recipes_"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 50,
+          "matchesRequestedSize": true
+        }
+      }
+    },
+    "recipes_food_filter": {
+      "path": "/api/recipes?foods=b0346dc4-175a-42c3-9f0c-db124380b060",
+      "limitParam": "perPage",
+      "sizes": {
+        "5": {
+          "status": 200,
+          "returned": 5,
+          "total": 200,
+          "statementCount": 13,
+          "verbCounts": {
+            "SELECT": 13
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 2,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 5,
+          "matchesRequestedSize": true
+        },
+        "50": {
+          "status": 200,
+          "returned": 50,
+          "total": 200,
+          "statementCount": 13,
+          "verbCounts": {
+            "SELECT": 13
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tags.recipe_id, 0 AS anon_1, tags.id, tags.group_id, tags.name, tags.slug, tags.created_at, tags.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id, households.id, households.name, households.slug, households.group_id, households.created_at, households."
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 4,
+          "seqScans": [
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT count(*) AS count_1 FROM (SELECT recipes.id AS id FROM recipes WHERE (EXISTS (SELECT 1 FROM users WHERE users.id = recipes.user_id AND users.household_id"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_to_categories",
+              "actualRows": 100,
+              "rowsRemoved": 3900,
+              "sharedBlocks": 30,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.created_at, categories.upd"
+            },
+            {
+              "relation": "recipes_to_tools",
+              "actualRows": 150,
+              "rowsRemoved": 5850,
+              "sharedBlocks": 45,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.update_at FROM recipes_"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 50,
+          "matchesRequestedSize": true
+        }
+      }
+    },
+    "organizers_tags": {
+      "path": "/api/organizers/tags",
+      "limitParam": "perPage",
+      "sizes": {
+        "5": {
+          "status": 200,
+          "returned": 5,
+          "total": 120,
+          "statementCount": 9,
+          "verbCounts": {
+            "SELECT": 9
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT (SELECT count(recipes_to_tags.recipe_id) AS count_1"
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 0,
+          "seqScans": [],
+          "requested": 5,
+          "matchesRequestedSize": true
+        },
+        "50": {
+          "status": 200,
+          "returned": 50,
+          "total": 120,
+          "statementCount": 9,
+          "verbCounts": {
+            "SELECT": 9
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT (SELECT count(recipes_to_tags.recipe_id) AS count_1"
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 0,
+          "seqScans": [],
+          "requested": 50,
+          "matchesRequestedSize": true
+        }
+      }
+    },
+    "foods_list": {
+      "path": "/api/foods",
+      "limitParam": "perPage",
+      "sizes": {
+        "5": {
+          "status": 200,
+          "returned": 5,
+          "total": 200,
+          "statementCount": 12,
+          "verbCounts": {
+            "SELECT": 12
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT anon_2.anon_1, anon_2.id, anon_2.group_id, anon_2.name, anon_2.plural_name, anon_2.description, anon_2.label_id, anon_2.name_normaliz"
+            },
+            {
+              "count": 1,
+              "query": "SELECT ingredient_foods_aliases.food_id, ingredient_foods_aliases.id, ingredient_foods_aliases.name, ingredient_foods_aliases.name_normalize"
+            },
+            {
+              "count": 1,
+              "query": "SELECT ingredient_foods_substitutions.food_id, ingredient_foods_substitutions.id, ingredient_foods_substitutions.substitute_food_id, ingredi"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_ingredient_foods.food_id, households.id, households.name, households.slug, households.group_id, households.created_at, "
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 0,
+          "seqScans": [],
+          "requested": 5,
+          "matchesRequestedSize": true
+        },
+        "50": {
+          "status": 200,
+          "returned": 50,
+          "total": 200,
+          "statementCount": 12,
+          "verbCounts": {
+            "SELECT": 12
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT count(*) AS count_1"
+            },
+            {
+              "count": 1,
+              "query": "SELECT anon_2.anon_1, anon_2.id, anon_2.group_id, anon_2.name, anon_2.plural_name, anon_2.description, anon_2.label_id, anon_2.name_normaliz"
+            },
+            {
+              "count": 1,
+              "query": "SELECT ingredient_foods_aliases.food_id, ingredient_foods_aliases.id, ingredient_foods_aliases.name, ingredient_foods_aliases.name_normalize"
+            },
+            {
+              "count": 1,
+              "query": "SELECT ingredient_foods_substitutions.food_id, ingredient_foods_substitutions.id, ingredient_foods_substitutions.substitute_food_id, ingredi"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_ingredient_foods.food_id, households.id, households.name, households.slug, households.group_id, households.created_at, "
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 0,
+          "seqScans": [],
+          "requested": 50,
+          "matchesRequestedSize": true
+        }
+      }
+    },
+    "recipes_suggestions": {
+      "path": "/api/recipes/suggestions?foods=b0346dc4-175a-42c3-9f0c-db124380b060&maxMissingFoods=12",
+      "limitParam": "limit",
+      "sizes": {
+        "5": {
+          "status": 200,
+          "returned": 5,
+          "total": null,
+          "statementCount": 176,
+          "verbCounts": {
+            "SELECT": 176
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 54,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 53,
+              "query": "SELECT ingredient_food_extras.ingredient_food_id, ingredient_food_extras.id, ingredient_food_extras.key_name, ingredient_food_extras.value, "
+            },
+            {
+              "count": 53,
+              "query": "SELECT ingredient_foods_aliases.id, ingredient_foods_aliases.food_id, ingredient_foods_aliases.name, ingredient_foods_aliases.name_normalize"
+            },
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_ingredient_foods.food_id"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 4,
+          "seqScans": [
+            {
+              "relation": "recipe_settings",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 17,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_ingredients",
+              "actualRows": 0,
+              "rowsRemoved": 24000,
+              "sharedBlocks": 944,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_ingredients",
+              "actualRows": 23800,
+              "rowsRemoved": 200,
+              "sharedBlocks": 944,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 5,
+          "matchesRequestedSize": true
+        },
+        "50": {
+          "status": 200,
+          "returned": 50,
+          "total": null,
+          "statementCount": 615,
+          "verbCounts": {
+            "SELECT": 615
+          },
+          "setCount": 0,
+          "topPatterns": [
+            {
+              "count": 200,
+              "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+            },
+            {
+              "count": 199,
+              "query": "SELECT ingredient_food_extras.ingredient_food_id, ingredient_food_extras.id, ingredient_food_extras.key_name, ingredient_food_extras.value, "
+            },
+            {
+              "count": 199,
+              "query": "SELECT ingredient_foods_aliases.id, ingredient_foods_aliases.food_id, ingredient_foods_aliases.name, ingredient_foods_aliases.name_normalize"
+            },
+            {
+              "count": 2,
+              "query": "SELECT 1"
+            },
+            {
+              "count": 2,
+              "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+            },
+            {
+              "count": 2,
+              "query": "SELECT recipes_ingredients_substitutions.ingredient_id, recipes_ingredients_substitutions.id, recipes_ingredients_substitutions.substitute_f"
+            },
+            {
+              "count": 1,
+              "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+            },
+            {
+              "count": 1,
+              "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_ingredient_foods.food_id"
+            },
+            {
+              "count": 1,
+              "query": "SELECT households_to_tools.tool_id"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+            },
+            {
+              "count": 1,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.create"
+            }
+          ],
+          "tempFileBytes": [],
+          "tempNodes": [],
+          "seqScanCount": 6,
+          "seqScans": [
+            {
+              "relation": "recipe_settings",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 17,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_ingredients",
+              "actualRows": 0,
+              "rowsRemoved": 24000,
+              "sharedBlocks": 944,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_ingredients",
+              "actualRows": 23800,
+              "rowsRemoved": 200,
+              "sharedBlocks": 944,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes",
+              "actualRows": 2000,
+              "rowsRemoved": 0,
+              "sharedBlocks": 105,
+              "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipes.total_time, recipe"
+            },
+            {
+              "relation": "recipes_to_categories",
+              "actualRows": 100,
+              "rowsRemoved": 3900,
+              "sharedBlocks": 30,
+              "query": "SELECT recipes_to_categories.recipe_id, 0 AS anon_1, categories.group_id, categories.id, categories.name, categories.slug, categories.created_at, categories.upd"
+            },
+            {
+              "relation": "recipes_to_tools",
+              "actualRows": 150,
+              "rowsRemoved": 5850,
+              "sharedBlocks": 45,
+              "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.update_at FROM recipes_"
+            }
+          ],
+          "sampleTagCount": 8,
+          "requested": 50,
+          "matchesRequestedSize": true
+        }
+      }
+    }
+  },
+  "recipeDetail": {
+    "status": 200,
+    "returned": 0,
+    "total": null,
+    "statementCount": 24,
+    "verbCounts": {
+      "SELECT": 24
+    },
+    "setCount": 0,
+    "topPatterns": [
+      {
+        "count": 2,
+        "query": "SELECT 1"
+      },
+      {
+        "count": 2,
+        "query": "SELECT long_live_tokens.name, long_live_tokens.token, long_live_tokens.user_id, long_live_tokens.id, long_live_tokens.created_at, long_live_"
+      },
+      {
+        "count": 1,
+        "query": "SELECT users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.advanced, users.group_i"
+      },
+      {
+        "count": 1,
+        "query": "SELECT groups.id, groups.name, groups.slug, groups.created_at, groups.update_at"
+      },
+      {
+        "count": 1,
+        "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at"
+      },
+      {
+        "count": 1,
+        "query": "SELECT households.id, households.name, households.slug, households.group_id, households.created_at, households.update_at, household_preferen"
+      },
+      {
+        "count": 1,
+        "query": "SELECT users.household_id, users.id, users.full_name, users.username, users.email, users.password, users.auth_method, users.admin, users.adv"
+      },
+      {
+        "count": 1,
+        "query": "SELECT recipes.id, recipes.slug, recipes.group_id, recipes.user_id, recipes.rating, recipes.name, recipes.description, recipes.image, recipe"
+      },
+      {
+        "count": 1,
+        "query": "SELECT notes.recipe_id, notes.id, notes.title, notes.text, notes.reference_id, notes.created_at, notes.update_at"
+      },
+      {
+        "count": 1,
+        "query": "SELECT recipes_to_tools.recipe_id, 0 AS anon_1, tools.id, tools.group_id, tools.name, tools.slug, tools.on_hand, tools.created_at, tools.upd"
+      },
+      {
+        "count": 1,
+        "query": "SELECT recipe_comments.recipe_id, recipe_comments.id, recipe_comments.text, recipe_comments.user_id, recipe_comments.created_at, recipe_comm"
+      },
+      {
+        "count": 1,
+        "query": "SELECT api_extras.recipee_id, api_extras.id, api_extras.key_name, api_extras.value, api_extras.created_at, api_extras.update_at"
+      }
+    ],
+    "tempFileBytes": [],
+    "tempNodes": [],
+    "seqScanCount": 0,
+    "seqScans": [],
+    "ingredientCount": 12,
+    "tagCount": 8,
+    "categoryCount": 2,
+    "toolCount": 3
+  },
+  "pagination": {
+    "defaultCreatedAtDesc": [
+      {
+        "pages": [
+          {
+            "pageSize": 10,
+            "returned": 200,
+            "distinct": 200,
+            "exactOrder": true,
+            "correctTotals": true
+          },
+          {
+            "pageSize": 50,
+            "returned": 200,
+            "distinct": 200,
+            "exactOrder": true,
+            "correctTotals": true
+          }
+        ],
+        "expectedTotal": 2000,
+        "beyondPageEmpty": true
+      }
+    ],
+    "nameAsc": [
+      {
+        "pages": [
+          {
+            "pageSize": 10,
+            "returned": 200,
+            "distinct": 200,
+            "exactOrder": true,
+            "correctTotals": true
+          },
+          {
+            "pageSize": 50,
+            "returned": 200,
+            "distinct": 200,
+            "exactOrder": true,
+            "correctTotals": true
+          }
+        ],
+        "expectedTotal": 2000,
+        "beyondPageEmpty": true
+      }
+    ]
+  },
+  "indexes": {
+    "recipes": [
+      "CREATE UNIQUE INDEX recipes_pkey ON public.recipes USING btree (id)",
+      "CREATE UNIQUE INDEX recipe_slug_group_id_key ON public.recipes USING btree (slug, group_id)",
+      "CREATE INDEX ix_recipes_group_id ON public.recipes USING btree (group_id)",
+      "CREATE INDEX ix_recipes_slug ON public.recipes USING btree (slug)",
+      "CREATE INDEX ix_recipes_user_id ON public.recipes USING btree (user_id)",
+      "CREATE INDEX ix_recipes_created_at ON public.recipes USING btree (created_at)",
+      "CREATE INDEX ix_recipes_description_normalized ON public.recipes USING btree (description_normalized)",
+      "CREATE INDEX ix_recipes_name_normalized ON public.recipes USING btree (name_normalized)",
+      "CREATE INDEX ix_recipes_name_normalized_gin ON public.recipes USING gin (name_normalized gin_trgm_ops)",
+      "CREATE INDEX ix_recipes_description_normalized_gin ON public.recipes USING gin (description_normalized gin_trgm_ops)",
+      "CREATE INDEX ix_recipes_rating ON public.recipes USING btree (rating)",
+      "CREATE INDEX ix_recipes_recipe_yield_quantity ON public.recipes USING btree (recipe_yield_quantity)",
+      "CREATE INDEX ix_recipes_recipe_servings ON public.recipes USING btree (recipe_servings)",
+      "CREATE INDEX ix_recipes_group_id_created_at ON public.recipes USING btree (group_id, created_at)"
+    ],
+    "recipes_to_tags": [
+      "CREATE INDEX ix_recipes_to_tags_recipe_id ON public.recipes_to_tags USING btree (recipe_id)",
+      "CREATE INDEX ix_recipes_to_tags_tag_id ON public.recipes_to_tags USING btree (tag_id)",
+      "CREATE UNIQUE INDEX recipe_id_tag_id_key ON public.recipes_to_tags USING btree (recipe_id, tag_id)"
+    ],
+    "recipes_ingredients": [
+      "CREATE UNIQUE INDEX recipes_ingredients_pkey ON public.recipes_ingredients USING btree (id)",
+      "CREATE INDEX ix_recipes_ingredients_created_at ON public.recipes_ingredients USING btree (created_at)",
+      "CREATE INDEX ix_recipes_ingredients_food_id ON public.recipes_ingredients USING btree (food_id)",
+      "CREATE INDEX ix_recipes_ingredients_position ON public.recipes_ingredients USING btree (\"position\")",
+      "CREATE INDEX ix_recipes_ingredients_unit_id ON public.recipes_ingredients USING btree (unit_id)",
+      "CREATE INDEX ix_recipes_ingredients_note_normalized ON public.recipes_ingredients USING btree (note_normalized)",
+      "CREATE INDEX ix_recipes_ingredients_original_text_normalized ON public.recipes_ingredients USING btree (original_text_normalized)",
+      "CREATE INDEX ix_recipes_ingredients_note_normalized_gin ON public.recipes_ingredients USING gin (note_normalized gin_trgm_ops)",
+      "CREATE INDEX ix_recipes_ingredients_original_text_normalized_gin ON public.recipes_ingredients USING gin (original_text_normalized gin_trgm_ops)",
+      "CREATE INDEX ix_recipes_ingredients_referenced_recipe_id ON public.recipes_ingredients USING btree (referenced_recipe_id)",
+      "CREATE INDEX ix_recipes_ingredients_recipe_id ON public.recipes_ingredients USING btree (recipe_id)"
+    ],
+    "ingredient_foods": [
+      "CREATE UNIQUE INDEX ingredient_foods_pkey ON public.ingredient_foods USING btree (id)",
+      "CREATE INDEX ix_ingredient_foods_created_at ON public.ingredient_foods USING btree (created_at)",
+      "CREATE INDEX ix_ingredient_foods_group_id ON public.ingredient_foods USING btree (group_id)",
+      "CREATE INDEX ix_ingredient_foods_label_id ON public.ingredient_foods USING btree (label_id)",
+      "CREATE INDEX ix_ingredient_foods_name_normalized ON public.ingredient_foods USING btree (name_normalized)",
+      "CREATE UNIQUE INDEX ingredient_foods_name_group_id_key ON public.ingredient_foods USING btree (name, group_id)",
+      "CREATE INDEX ix_ingredient_foods_plural_name_normalized ON public.ingredient_foods USING btree (plural_name_normalized)"
+    ],
+    "tags": [
+      "CREATE UNIQUE INDEX tags_pkey ON public.tags USING btree (id)",
+      "CREATE UNIQUE INDEX tags_slug_group_id_key ON public.tags USING btree (slug, group_id)",
+      "CREATE INDEX ix_tags_group_id ON public.tags USING btree (group_id)",
+      "CREATE INDEX ix_tags_name ON public.tags USING btree (name)",
+      "CREATE INDEX ix_tags_slug ON public.tags USING btree (slug)",
+      "CREATE INDEX ix_tags_created_at ON public.tags USING btree (created_at)"
+    ]
+  }
+}

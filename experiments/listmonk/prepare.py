@@ -71,6 +71,7 @@ def prepare():
                             "attack": {
                                 "mode": "dual_limit",
                                 "limitParam": "per_page",
+                                "resultsPath": "data.results",
                                 "smallLimit": 5,
                                 "largeLimit": 50,
                             },
@@ -78,13 +79,12 @@ def prepare():
                     ],
                 }
             )
-        # Note: listmonk uses 1-based page=1,2,3... (not 0-based offset=0,10,20...).
-        # Keeping offsetParam="page" exercises dbcheck's current pagination schema as-is
-        # so the gap is observable without modifying dbcheck.
+        # Use the original offset flow only to reproduce the detector miss.
+        baseline = "--baseline" in sys.argv
         for name in ("solo", "overlap", "overlap_created", "single_created"):
             checks.append(
                 {
-                    "id": f"{name}_pagination_offset_mismatch",
+                    "id": f"{name}_pagination_offset_mismatch" if baseline else f"{name}_pagination",
                     "steps": [
                         {
                             "id": "list",
@@ -96,7 +96,7 @@ def prepare():
                                 "resultsPath": "data.results",
                                 "identity": "id",
                                 "limitParam": "per_page",
-                                "offsetParam": "page",
+                                **({"offsetParam": "page"} if baseline else {"pageParam": "page", "uniqueIds": True}),
                                 "pageSize": 10,
                                 "maxPages": 3,
                             },

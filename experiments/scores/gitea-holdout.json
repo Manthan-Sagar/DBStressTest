@@ -1,0 +1,142 @@
+{
+  "engineTree": "d5fdc20c83f72a83bcff5df135ba5d0388c7168d",
+  "target": "e8593fc0200c32cf9a6511de73fe87d93f8fceb2",
+  "packetBytes": 1540,
+  "status": "FAIL",
+  "runId": "e8593fc-20261226T105330Z",
+  "pgVersion": "16.16",
+  "scaleRows": 37192,
+  "durationMs": 75068,
+  "summary": {
+    "bugs": 2,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [
+    {
+      "id": "n_plus_one_d12e2526",
+      "flow_id": "issues_all_dual_limit",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    },
+    {
+      "id": "n_plus_one_b2cd00ab",
+      "flow_id": "issues_labels_dual_limit",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    }
+  ],
+  "metrics": [
+    {
+      "p50Ms": 2474.12,
+      "p95Ms": 3113.49,
+      "p99Ms": 3113.49,
+      "queries": 2636,
+      "sharedBlocks": 2936,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 2020.0,
+      "p95Ms": 2411.31,
+      "p99Ms": 2411.31,
+      "queries": 2613,
+      "sharedBlocks": 12399,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 2584.31,
+      "p95Ms": 2584.31,
+      "p99Ms": 2584.31,
+      "queries": 2965,
+      "sharedBlocks": 3981,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 1626,
+      "repeated": [
+        {
+          "operation": "SELECT",
+          "relation": "user",
+          "calls": 159
+        }
+      ]
+    },
+    {
+      "flow": "issues_all_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        441,
+        2636
+      ],
+      "slope": 48.778,
+      "plans": 0
+    },
+    {
+      "flow": "issues_labels_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        387,
+        2613
+      ],
+      "slope": 49.467,
+      "plans": 0
+    },
+    {
+      "flow": "issues_tied_pagination",
+      "step": "list",
+      "mode": "pagination",
+      "pageLengths": [
+        10,
+        10,
+        10
+      ],
+      "distinctIds": 30,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "issues_labels_pagination",
+      "step": "list",
+      "mode": "pagination",
+      "pageLengths": [
+        10,
+        10,
+        10
+      ],
+      "distinctIds": 30,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    }
+  ]
+}

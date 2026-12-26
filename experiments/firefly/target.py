@@ -18,10 +18,24 @@ APP_CONTAINER = "dbcheck-firefly-app"
 MIGRATE_CONTAINER = "dbcheck-firefly-migrate"
 
 
+def cleanup_container(name: str) -> None:
+    """Only clean up this fixture's labeled containers, even after taskkill."""
+    if name not in {APP_CONTAINER, MIGRATE_CONTAINER}:
+        raise ValueError("Unknown fixture container")
+    container = subprocess.check_output(
+        ["docker", "ps", "-aq", "--no-trunc", "--filter", f"name=^/{name}$",
+         "--filter", "label=dbcheck.app=firefly"],
+        text=True,
+    ).strip()
+    if container:
+        subprocess.run(["docker", "rm", "-f", container], check=True,
+                       stdout=subprocess.DEVNULL)
+
+
 def _guard_env() -> dict[str, str]:
     env = os.environ.copy()
-    if env.get("PGHOST") != "127.0.0.1":
-        raise RuntimeError("Expected loopback PGHOST=127.0.0.1")
+    if env.get("PGHOST") != "127.0.0.1" or env.get("PGPORT") != "55440":
+        raise RuntimeError("Expected Firefly's disposable server on 127.0.0.1:55440")
     dbname = env.get("PGDATABASE", "")
     if not dbname.startswith(("dbcheck_tpl_", "dbcheck_tmp_")):
         raise RuntimeError(f"Refusing non-disposable database {dbname!r}")
@@ -74,12 +88,7 @@ def _docker_env_args(env: dict[str, str], port: str | None = None) -> list[str]:
 
 
 def _migrate(env: dict[str, str]) -> None:
-    subprocess.run(
-        ["docker", "rm", "-f", MIGRATE_CONTAINER],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    )
+    cleanup_container(MIGRATE_CONTAINER)
     cmd = [
         "docker",
         "run",
@@ -110,12 +119,7 @@ def _migrate(env: dict[str, str]) -> None:
 
 def _serve(env: dict[str, str]) -> None:
     port = env.pop("PORT", "8080")
-    subprocess.run(
-        ["docker", "rm", "-f", APP_CONTAINER],
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-        check=False,
-    )
+    cleanup_container(APP_CONTAINER)
     cmd = [
         "docker",
         "run",
@@ -143,12 +147,7 @@ def _serve(env: dict[str, str]) -> None:
     try:
         sys.exit(subprocess.call(cmd))
     finally:
-        subprocess.run(
-            ["docker", "rm", "-f", APP_CONTAINER],
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            check=False,
-        )
+        cleanup_container(APP_CONTAINER)
 
 
 def _seed(env: dict[str, str]) -> None:
@@ -380,6 +379,10 @@ def _seed(env: dict[str, str]) -> None:
 
 def main() -> None:
     action = sys.argv[1]
+    if action == "cleanup":
+        cleanup_container(APP_CONTAINER)
+        cleanup_container(MIGRATE_CONTAINER)
+        return
     env = _guard_env()
     if action == "migrate":
         _migrate(env)

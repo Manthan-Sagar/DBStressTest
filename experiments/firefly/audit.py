@@ -9,6 +9,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import threading
 import uuid
 
 import httpx
@@ -18,12 +19,12 @@ from dbcheck.config.schema import DbcheckConfig
 from dbcheck.runtime.app_runner import start_app
 from dbcheck.runtime.docker_pg import build_dsn, ensure_postgres
 from dbcheck.runtime.template_db import create_managed_db, drop_managed_db
+from target import APP_CONTAINER, cleanup_container
 
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[2] / "dbcheck-firefly"
 TARGET = HERE / "target.py"
 DB_NAME = "dbcheck_tmp_firefly_audit"
-APP_CONTAINER = "dbcheck-firefly-app"
 
 
 def _auth_headers() -> dict[str, str]:
@@ -106,6 +107,7 @@ def _post_transfer(
     amount: str,
     desc: str,
     err_dup: bool = False,
+    barrier: threading.Barrier | None = None,
 ) -> tuple[int, str]:
     payload = {
         "error_if_duplicate_hash": err_dup,
@@ -123,7 +125,9 @@ def _post_transfer(
             }
         ],
     }
-    with httpx.Client(base_url=base_url, headers=headers, timeout=30, trust_env=False) as c:
+    with httpx.Client(base_url=base_url, headers=headers, timeout=120, trust_env=False) as c:
+        if barrier is not None:
+            barrier.wait(timeout=60)
         r = c.post("/api/v1/transactions", json=payload)
         return r.status_code, r.text[:240]
 
@@ -136,8 +140,10 @@ def audit(
     container: str,
 ) -> dict:
     out: dict = {}
-    with httpx.Client(base_url=base_url, headers=headers, timeout=30, trust_env=False) as client:
+    with httpx.Client(base_url=base_url, headers=headers, timeout=120, trust_env=False) as client:
         # 1. Statement counts & temp files.
+        client.get("/api/v1/transactions?type=transfer&limit=5&page=1").raise_for_status()
+        client.get("/api/v1/accounts?type=asset&limit=5&page=1").raise_for_status()
         for name, path in (
             ("tx_transfer_5", "/api/v1/transactions?type=transfer&limit=5&page=1"),
             ("tx_transfer_50", "/api/v1/transactions?type=transfer&limit=50&page=1"),
@@ -151,6 +157,7 @@ def audit(
                 "returnedItems": len(data.get("data", [])),
             }
 
+        observer.execute(f"ALTER DATABASE {DB_NAME} RESET log_statement")
         # 2. Pagination check (pages 1..4, limit=50).
         seen_ids = []
         for page in range(1, 5):
@@ -193,8 +200,9 @@ def audit(
             "SELECT COALESCE(MAX(id), 0) FROM transaction_journals"
         ).fetchone()[0]
         with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            barrier = threading.Barrier(12)
             futs = [
-                pool.submit(_post_transfer, base_url, headers, 1, 2, "10.00", f"ConcFwd-{i}")
+                pool.submit(_post_transfer, base_url, headers, 1, 2, "10.00", f"ConcFwd-{i}", False, barrier)
                 for i in range(12)
             ]
             res_fwd = [f.result() for f in futs]
@@ -225,7 +233,8 @@ def audit(
             "newLegRowsDirty": int(dirty_fwd),
             "newLegRowsNullRunningBal": int(null_bal_fwd),
             "reconciled": (
-                j_1 - j_0 == k_fwd
+                k_fwd == len(res_fwd)
+                and j_1 - j_0 == k_fwd
                 and b1_1 - b1_0 == -expected_d
                 and b2_1 - b2_0 == expected_d
                 and hb1_1 == b1_1
@@ -240,8 +249,9 @@ def audit(
             (2, 1, "3.25", f"OppRev-{i}") for i in range(6)
         ]
         with concurrent.futures.ThreadPoolExecutor(max_workers=12) as pool:
+            barrier = threading.Barrier(12)
             futs = [
-                pool.submit(_post_transfer, base_url, headers, s, d, amt, desc)
+                pool.submit(_post_transfer, base_url, headers, s, d, amt, desc, False, barrier)
                 for s, d, amt, desc in jobs
             ]
             res_opp = [(jobs[i][0], *f.result()) for i, f in enumerate(futs)]
@@ -264,7 +274,8 @@ def audit(
             "httpMatchesSql": hb1_1 == b1_1 and hb2_1 == b2_1,
             "globalSum": str(tot_1),
             "reconciled": (
-                j_1 - j_0 == fwd_ok + rev_ok
+                fwd_ok + rev_ok == len(jobs)
+                and j_1 - j_0 == fwd_ok + rev_ok
                 and b1_1 - b1_0 == expected_b1_delta
                 and b2_1 - b2_0 == -expected_b1_delta
                 and hb1_1 == b1_1
@@ -273,25 +284,37 @@ def audit(
             ),
         }
 
-        # 6. Concurrent duplicate-hash check (error_if_duplicate_hash=true, 4 identical transfers).
-        _, _, tot_0, j_0 = _sql_balances(db)
-        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
-            futs = [
-                pool.submit(_post_transfer, base_url, headers, 1, 2, "5.00", "DupRaceToken", True)
-                for _ in range(4)
-            ]
-            res_dup = [f.result() for f in futs]
-        dup_sc: dict[str, int] = {}
-        for s, _ in res_dup:
-            dup_sc[str(s)] = dup_sc.get(str(s), 0) + 1
-        _, _, tot_1, j_1 = _sql_balances(db)
-        out["concurrent_duplicate_hash"] = {
-            "requests": 4,
-            "statusCounts": dup_sc,
-            "journalDelta": j_1 - j_0,
-            "globalSum": str(tot_1),
-            "singleInserted": (j_1 - j_0) == 1,
-        }
+        # 6. One distinct description per trial, held constant within a trial.
+        for trial in ("sequential", "concurrent_1", "concurrent_2", "concurrent_3"):
+            desc = "DupRace-" + trial
+            args = (base_url, headers, 1, 2, "5.00", desc, True)
+            b1_0, b2_0, _, j_0 = _sql_balances(db)
+            if trial == "sequential":
+                results = [_post_transfer(*args) for _ in range(4)]
+            else:
+                with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+                    barrier = threading.Barrier(4)
+                    futures = [pool.submit(_post_transfer, *args, barrier) for _ in range(4)]
+                    results = [f.result() for f in futures]
+            b1, b2, total, count = _sql_balances(db)
+            rows, hashes = db.execute("""
+                SELECT count(j.id), count(DISTINCT m.data)
+                FROM transaction_journals j
+                JOIN journal_meta m ON m.transaction_journal_id = j.id
+                WHERE j.description = %s AND m.name = 'import_hash_v2'
+                AND j.deleted_at IS NULL
+            """, (desc,)).fetchone()
+            out["duplicate_" + trial] = {
+                "statuses": [status for status, _ in results],
+                "journalDelta": count - j_0,
+                "hashRows": rows,
+                "distinctHashes": hashes,
+                "deltaChecking": str(b1 - b1_0),
+                "deltaSavings": str(b2 - b2_0),
+                "globalSum": str(total),
+                "httpMatchesSql": (_http_balance(client, 1), _http_balance(client, 2)) == (b1, b2),
+                "singleInserted": count - j_0 == 1,
+            }
     return out
 
 
@@ -318,12 +341,7 @@ def main() -> None:
                     (out_dir / "audit.json").write_text(json.dumps(result, indent=2), encoding="utf8")
                     print(json.dumps(result, indent=2))
             finally:
-                subprocess.run(
-                    ["docker", "rm", "-f", APP_CONTAINER],
-                    stdout=subprocess.DEVNULL,
-                    stderr=subprocess.DEVNULL,
-                    check=False,
-                )
+                cleanup_container(APP_CONTAINER)
     finally:
         drop_managed_db(pg, DB_NAME)
 

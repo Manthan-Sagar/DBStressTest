@@ -1,6 +1,7 @@
 """Prepare the local Firefly III v6.7.24 checkout without patching upstream source."""
 from __future__ import annotations
 
+from copy import deepcopy
 import json
 from pathlib import Path
 import re
@@ -12,6 +13,67 @@ HERE = Path(__file__).resolve().parent
 APP = HERE.parents[2] / "dbcheck-firefly"
 STATE = APP / ".dbcheck"
 REV = "6534e32814746d805f75b5839fdfee974dd19068"
+
+
+def add_transfer_checks(config: dict) -> dict:
+    """Extend the original fixture after scoring, preserving its local auth headers."""
+    flows = config["flows"]
+    indexed = {flow["id"]: flow for flow in flows}
+    indexed["transactions_dual_limit"]["steps"][0]["attack"]["resultsPath"] = "data"
+    # Only two asset accounts exist. Measuring 5 vs 50 on them would be meaningless.
+    accounts = indexed["accounts_dual_limit"]
+    accounts.update(id="asset_accounts", description="Capture the two asset accounts' plan.")
+    accounts["steps"][0]["attack"] = {"mode": "explain_probe"}
+    payments = indexed["transfer_same_key_burst"]
+    step = payments["steps"][0]
+    step["setupSql"] = (
+        "CREATE TABLE IF NOT EXISTS dbcheck_firefly_checkpoint (last_id bigint); "
+        "TRUNCATE dbcheck_firefly_checkpoint; "
+        "INSERT INTO dbcheck_firefly_checkpoint SELECT COALESCE(max(id),0) FROM transaction_journals"
+    )
+    step["attack"].update(timeoutMs=120000, invariantClass="invariant_violation")
+    recent = "id > (SELECT last_id FROM dbcheck_firefly_checkpoint) AND deleted_at IS NULL"
+    journals = f"SELECT count(*) FROM transaction_journals WHERE {recent}"
+    payments["invariants"].append({
+        "id": "one_journal_per_success", "sql": journals, "expect": "${accepted}",
+    })
+    for account, amount in [(1, -10), (2, 10)]:
+        payments["invariants"].append({
+            "id": f"correct_legs_account_{account}",
+            "sql": (
+                "SELECT count(*) FROM transactions WHERE deleted_at IS NULL "
+                f"AND account_id={account} AND amount={amount} AND transaction_journal_id IN "
+                f"(SELECT id FROM transaction_journals WHERE {recent})"
+            ),
+            "expect": "${accepted}",
+        })
+    duplicate = deepcopy(step)
+    duplicate["id"] = "deduplicated_transfer"
+    duplicate["attack"]["concurrency"] = 4
+    duplicate["expectStatus"] = [200, 422]
+    duplicate["body"]["error_if_duplicate_hash"] = True
+    duplicate["body"]["transactions"][0].update({
+        "amount": "5.00", "description": "DupRace-${rand}",
+    })
+    flows.append({
+        "id": "firefly_duplicate_hash",
+        "description": "Four identical writes with duplicate rejection enabled should persist once.",
+        "steps": [duplicate],
+        "invariants": [
+            {"id": "one_journal_only", "sql": journals, "expect": 1},
+            {"id": "one_journal_per_success", "sql": journals, "expect": "${accepted}"},
+        ],
+    })
+    return config
+
+
+def upgrade() -> None:
+    path = APP / "dbcheck.flows.json"
+    config = json.loads(path.read_text(encoding="utf8"))
+    if any(f["id"] == "firefly_duplicate_hash" for f in config["flows"]):
+        return
+    updated = add_transfer_checks(config)
+    path.write_text(json.dumps(updated, indent=2) + "\n", encoding="utf8")
 
 
 def prepare() -> None:
@@ -135,4 +197,9 @@ def prepare() -> None:
 
 
 if __name__ == "__main__":
-    prepare()
+    if sys.argv[1:] == ["--after"]:
+        upgrade()
+    elif not sys.argv[1:]:
+        prepare()
+    else:
+        raise SystemExit("Usage: prepare.py [--after]")

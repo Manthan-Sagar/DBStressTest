@@ -1,0 +1,150 @@
+{
+  "tx_transfer_5": {
+    "statements": 16,
+    "tempFileBytes": [],
+    "returnedItems": 5
+  },
+  "tx_transfer_50": {
+    "statements": 16,
+    "tempFileBytes": [],
+    "returnedItems": 50
+  },
+  "accounts_5": {
+    "statements": 23,
+    "tempFileBytes": [],
+    "returnedItems": 2
+  },
+  "accounts_50": {
+    "statements": 23,
+    "tempFileBytes": [],
+    "returnedItems": 2
+  },
+  "pagination_page1_4": {
+    "returned": 200,
+    "distinct": 200,
+    "noOverlap": true
+  },
+  "single_transfer_control": {
+    "status": 200,
+    "errorSample": null,
+    "initialSql": {
+      "checking": "98000.000000000000",
+      "savings": "52000.000000000000",
+      "globalSum": "0E-12"
+    },
+    "initialHttp": {
+      "checking": "98000.00",
+      "savings": "52000.00"
+    },
+    "deltaSql": {
+      "checking": "-25.000000000000",
+      "savings": "25.000000000000",
+      "journals": 1
+    },
+    "afterHttp": {
+      "checking": "97975.00",
+      "savings": "52025.00"
+    },
+    "reconciled": true
+  },
+  "concurrent_same_dir_transfers": {
+    "requests": 12,
+    "statusCounts": {
+      "200": 12
+    },
+    "sampleError": null,
+    "journalDelta": 12,
+    "deltaSql": {
+      "checking": "-120.000000000000",
+      "savings": "120.000000000000"
+    },
+    "expectedDelta": "120.00",
+    "httpMatchesSql": true,
+    "globalSum": "0E-12",
+    "newLegRowsDirty": 0,
+    "newLegRowsNullRunningBal": 0,
+    "reconciled": true
+  },
+  "concurrent_opposite_dir_transfers": {
+    "requests": 12,
+    "statusCounts": {
+      "200": 12
+    },
+    "fwdAccepted": 6,
+    "revAccepted": 6,
+    "journalDelta": 12,
+    "deltaSql": {
+      "checking": "-25.500000000000",
+      "savings": "25.500000000000"
+    },
+    "expectedCheckingDelta": "-25.50",
+    "httpMatchesSql": true,
+    "globalSum": "0E-12",
+    "reconciled": true
+  },
+  "duplicate_sequential": {
+    "statuses": [
+      200,
+      422,
+      422,
+      422
+    ],
+    "journalDelta": 1,
+    "hashRows": 1,
+    "distinctHashes": 1,
+    "deltaChecking": "-5.000000000000",
+    "deltaSavings": "5.000000000000",
+    "globalSum": "0E-12",
+    "httpMatchesSql": true,
+    "singleInserted": true
+  },
+  "duplicate_concurrent_1": {
+    "statuses": [
+      200,
+      200,
+      200,
+      200
+    ],
+    "journalDelta": 4,
+    "hashRows": 4,
+    "distinctHashes": 1,
+    "deltaChecking": "-20.000000000000",
+    "deltaSavings": "20.000000000000",
+    "globalSum": "0E-12",
+    "httpMatchesSql": true,
+    "singleInserted": false
+  },
+  "duplicate_concurrent_2": {
+    "statuses": [
+      200,
+      200,
+      200,
+      200
+    ],
+    "journalDelta": 4,
+    "hashRows": 4,
+    "distinctHashes": 1,
+    "deltaChecking": "-20.000000000000",
+    "deltaSavings": "20.000000000000",
+    "globalSum": "0E-12",
+    "httpMatchesSql": true,
+    "singleInserted": false
+  },
+  "duplicate_concurrent_3": {
+    "statuses": [
+      200,
+      200,
+      200,
+      200
+    ],
+    "journalDelta": 4,
+    "hashRows": 4,
+    "distinctHashes": 1,
+    "deltaChecking": "-20.000000000000",
+    "deltaSavings": "20.000000000000",
+    "globalSum": "0E-12",
+    "httpMatchesSql": true,
+    "singleInserted": false
+  },
+  "pgVersion": "16.16"
+}

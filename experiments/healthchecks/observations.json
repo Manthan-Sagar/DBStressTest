@@ -1,0 +1,274 @@
+{
+  "target": "healthchecks/healthchecks v5.1",
+  "commit": "484ecda4c6e0ff5779ee417811d58ccfb72c9803",
+  "pgVersion": "16.16",
+  "port": 55438,
+  "health": "OK",
+  "unauthStatus": 401,
+  "counts": {
+    "users": 2000,
+    "projects": 2000,
+    "checks": 10095,
+    "pings": 41060,
+    "channels": 0,
+    "notifications": 0
+  },
+  "indexes": [
+    "CREATE INDEX accounts_project_api_key_d70dc8ad ON public.accounts_project USING btree (api_key)",
+    "CREATE INDEX accounts_project_api_key_d70dc8ad_like ON public.accounts_project USING btree (api_key varchar_pattern_ops)",
+    "CREATE INDEX accounts_project_api_key_readonly_a00a255a ON public.accounts_project USING btree (api_key_readonly)",
+    "CREATE INDEX accounts_project_api_key_readonly_a00a255a_like ON public.accounts_project USING btree (api_key_readonly varchar_pattern_ops)",
+    "CREATE INDEX accounts_project_badge_key_8fe67ffd_like ON public.accounts_project USING btree (badge_key varchar_pattern_ops)",
+    "CREATE UNIQUE INDEX accounts_project_badge_key_8fe67ffd_uniq ON public.accounts_project USING btree (badge_key)",
+    "CREATE UNIQUE INDEX accounts_project_code_key ON public.accounts_project USING btree (code)",
+    "CREATE INDEX accounts_project_owner_id_9e658e68 ON public.accounts_project USING btree (owner_id)",
+    "CREATE INDEX accounts_project_ping_key_68b63922_like ON public.accounts_project USING btree (ping_key varchar_pattern_ops)",
+    "CREATE UNIQUE INDEX accounts_project_ping_key_key ON public.accounts_project USING btree (ping_key)",
+    "CREATE UNIQUE INDEX accounts_project_pkey ON public.accounts_project USING btree (id)",
+    "CREATE INDEX api_check_aa_not_down ON public.api_check USING btree (alert_after) WHERE (NOT ((status)::text = 'down'::text))",
+    "CREATE UNIQUE INDEX api_check_badge_key_key ON public.api_check USING btree (badge_key)",
+    "CREATE UNIQUE INDEX api_check_code_d76cf6a3_uniq ON public.api_check USING btree (code)",
+    "CREATE UNIQUE INDEX api_check_pkey ON public.api_check USING btree (id)",
+    "CREATE INDEX api_check_project_id_2af7b4db ON public.api_check USING btree (project_id)",
+    "CREATE INDEX api_check_project_slug ON public.api_check USING btree (project_id, slug)",
+    "CREATE INDEX api_flip_not_processed ON public.api_flip USING btree (processed) WHERE (processed IS NULL)",
+    "CREATE INDEX api_flip_owner_created ON public.api_flip USING btree (owner_id, created)",
+    "CREATE INDEX api_flip_owner_id_4ccc8bee ON public.api_flip USING btree (owner_id)",
+    "CREATE UNIQUE INDEX api_flip_pkey ON public.api_flip USING btree (id)",
+    "CREATE INDEX api_ping_owner_id_e4ea931d ON public.api_ping USING btree (owner_id)",
+    "CREATE UNIQUE INDEX api_ping_pkey ON public.api_ping USING btree (id)"
+  ],
+  "endpoints": {
+    "/api/v3/checks/": {
+      "status": 200,
+      "returned": 100,
+      "statementCount": 3,
+      "statements": [
+        "SELECT",
+        "SELECT",
+        "SELECT"
+      ],
+      "tempFileBytes": [],
+      "plans": [
+        {
+          "query": "SELECT \"api_check\".\"id\", \"api_check\".\"name\", \"api_check\".\"slug\", \"api_check\".\"tags\", \"api_check\".\"code\", \"api_check\".\"desc\", \"api_check\".\"project_id\", \"api_check\".\"created\", \"api_check\".\"kind\", \"api_c",
+          "nodes": [
+            {
+              "nodeType": "Index Scan",
+              "relation": "api_check",
+              "indexName": "api_check_project_id_2af7b4db",
+              "actualRows": 100,
+              "rowsRemovedByFilter": 0,
+              "sharedHitBlocks": 5,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.155
+            }
+          ]
+        }
+      ]
+    },
+    "/api/v3/checks/?tag=local": {
+      "status": 200,
+      "returned": 21,
+      "statementCount": 3,
+      "statements": [
+        "SELECT",
+        "SELECT",
+        "SELECT"
+      ],
+      "tempFileBytes": [],
+      "plans": [
+        {
+          "query": "SELECT \"api_check\".\"id\", \"api_check\".\"name\", \"api_check\".\"slug\", \"api_check\".\"tags\", \"api_check\".\"code\", \"api_check\".\"desc\", \"api_check\".\"project_id\", \"api_check\".\"created\", \"api_check\".\"kind\", \"api_c",
+          "nodes": [
+            {
+              "nodeType": "Index Scan",
+              "relation": "api_check",
+              "indexName": "api_check_project_id_2af7b4db",
+              "actualRows": 21,
+              "rowsRemovedByFilter": 79,
+              "sharedHitBlocks": 5,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.063
+            }
+          ]
+        }
+      ]
+    },
+    "/api/v3/checks/00000000-0000-4000-8000-000000000002/pings/": {
+      "status": 200,
+      "returned": 100,
+      "statementCount": 4,
+      "statements": [
+        "SELECT",
+        "SELECT",
+        "SELECT",
+        "SELECT"
+      ],
+      "tempFileBytes": [],
+      "plans": [
+        {
+          "query": "SELECT \"api_check\".\"id\", \"api_check\".\"name\", \"api_check\".\"slug\", \"api_check\".\"tags\", \"api_check\".\"code\", \"api_check\".\"desc\", \"api_check\".\"project_id\", \"api_check\".\"created\", \"api_check\".\"kind\", \"api_c",
+          "nodes": [
+            {
+              "nodeType": "Limit",
+              "relation": null,
+              "indexName": null,
+              "actualRows": 1,
+              "rowsRemovedByFilter": 0,
+              "sharedHitBlocks": 3,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.021
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "api_check",
+              "indexName": "api_check_code_d76cf6a3_uniq",
+              "actualRows": 1,
+              "rowsRemovedByFilter": 0,
+              "sharedHitBlocks": 3,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.02
+            }
+          ]
+        },
+        {
+          "query": "SELECT \"api_ping\".\"id\", \"api_ping\".\"n\", \"api_ping\".\"owner_id\", \"api_ping\".\"created\", \"api_ping\".\"kind\", \"api_ping\".\"scheme\", \"api_ping\".\"remote_addr\", \"api_ping\".\"method\", \"api_ping\".\"ua\", \"api_ping\".",
+          "nodes": [
+            {
+              "nodeType": "Limit",
+              "relation": null,
+              "indexName": null,
+              "actualRows": 100,
+              "rowsRemovedByFilter": 0,
+              "sharedHitBlocks": 7,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.295
+            },
+            {
+              "nodeType": "Sort",
+              "relation": null,
+              "indexName": null,
+              "actualRows": 100,
+              "rowsRemovedByFilter": 0,
+              "sharedHitBlocks": 7,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.276
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "api_ping",
+              "indexName": "api_ping_owner_id_e4ea931d",
+              "actualRows": 100,
+              "rowsRemovedByFilter": 0,
+              "sharedHitBlocks": 4,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.082
+            }
+          ]
+        }
+      ]
+    },
+    "/api/v3/checks/00000000-0000-4000-8000-000000000002/flips/": {
+      "status": 200,
+      "returned": 0,
+      "statementCount": 3,
+      "statements": [
+        "SELECT",
+        "SELECT",
+        "SELECT"
+      ],
+      "tempFileBytes": [],
+      "plans": [
+        {
+          "query": "SELECT \"api_check\".\"id\", \"api_check\".\"name\", \"api_check\".\"slug\", \"api_check\".\"tags\", \"api_check\".\"code\", \"api_check\".\"desc\", \"api_check\".\"project_id\", \"api_check\".\"created\", \"api_check\".\"kind\", \"api_c",
+          "nodes": [
+            {
+              "nodeType": "Limit",
+              "relation": null,
+              "indexName": null,
+              "actualRows": 1,
+              "rowsRemovedByFilter": 0,
+              "sharedHitBlocks": 3,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.023
+            },
+            {
+              "nodeType": "Index Scan",
+              "relation": "api_check",
+              "indexName": "api_check_code_d76cf6a3_uniq",
+              "actualRows": 1,
+              "rowsRemovedByFilter": 0,
+              "sharedHitBlocks": 3,
+              "sharedReadBlocks": 0,
+              "tempWrittenBlocks": 0,
+              "actualTotalTimeMs": 0.021
+            }
+          ]
+        }
+      ]
+    },
+    "/api/v3/channels/": {
+      "status": 200,
+      "returned": 0,
+      "statementCount": 2,
+      "statements": [
+        "SELECT",
+        "SELECT"
+      ],
+      "tempFileBytes": [],
+      "plans": []
+    }
+  },
+  "parallelSuccessPings": {
+    "sent": 20,
+    "accepted200": 20,
+    "statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "checkNPings": 20,
+    "checkStatus": "up",
+    "storedPingCount": 20,
+    "exactSequence1To20": true,
+    "apiPingsReturned": 20,
+    "flipsCreated": 1
+  },
+  "retentionBoundary": {
+    "pingLogLimit": 100,
+    "sent": 115,
+    "accepted200": 115,
+    "checkNPings": 115,
+    "storedPingCount": 115,
+    "storedMinN": 1,
+    "storedMaxN": 115,
+    "apiPingsReturned": 100
+  },
+  "notificationsAfterPings": 0
+}

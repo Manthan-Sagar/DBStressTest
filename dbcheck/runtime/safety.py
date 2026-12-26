@@ -64,7 +64,7 @@ def has_marker_sync(admin_dsn_builder, dbname: str) -> bool:
     assert_managed_db_name(dbname)
     dsn = admin_dsn_builder(dbname)
     try:
-        with psycopg.connect(dsn, autocommit=True, connect_timeout=3) as conn:
+        with psycopg.connect(dsn, autocommit=True, connect_timeout=10) as conn:
             with conn.cursor() as cur:
                 cur.execute(
                     """
@@ -81,5 +81,7 @@ def has_marker_sync(admin_dsn_builder, dbname: str) -> bool:
                 )
                 row = cur.fetchone()
                 return bool(row and row[0])
-    except psycopg.Error:
-        return False
+    except psycopg.Error as exc:
+        raise SafetyError(
+            f"Cannot verify marker for '{dbname}' ({type(exc).__name__}). Refusing operation."
+        ) from None

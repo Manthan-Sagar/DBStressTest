@@ -113,17 +113,17 @@ def drop_managed_db(cfg: PostgresConfig, dbname: str) -> bool:
                         "ALTER DATABASE {} WITH IS_TEMPLATE false ALLOW_CONNECTIONS true"
                     ).format(sql.Identifier(dbname))
                 )
-        if not has_marker_sync(lambda d: build_dsn(cfg, d), dbname):
+        try:
+            if not has_marker_sync(lambda d: build_dsn(cfg, d), dbname):
+                raise SafetyError(
+                    f"Refusing DROP DATABASE '{dbname}': missing public._dbcheck_marker table."
+                )
+        except BaseException:
             if is_tpl:
-                with conn.cursor() as cur:
-                    cur.execute(
-                        sql.SQL(
-                            "ALTER DATABASE {} WITH IS_TEMPLATE true ALLOW_CONNECTIONS false"
-                        ).format(sql.Identifier(dbname))
-                    )
-            raise SafetyError(
-                f"Refusing DROP DATABASE '{dbname}': missing public._dbcheck_marker table."
-            )
+                conn.execute(sql.SQL(
+                    "ALTER DATABASE {} WITH IS_TEMPLATE true ALLOW_CONNECTIONS false"
+                ).format(sql.Identifier(dbname)))
+            raise
         _terminate_connections(conn, dbname)
         with conn.cursor() as cur:
             cur.execute(sql.SQL("DROP DATABASE {}").format(sql.Identifier(dbname)))

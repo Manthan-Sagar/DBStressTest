@@ -77,6 +77,8 @@ def ensure_scale_template(pg_cfg, cfg: DbcheckConfig) -> int:
 
 
 def trace_get(client: httpx.Client, observer: psycopg.Connection, container: str, path: str) -> dict:
+    from datetime import datetime, timezone
+    since = datetime.now(timezone.utc).isoformat()
     token = uuid.uuid4().hex
     observer.execute(f"DO $$ BEGIN RAISE LOG '{token}start'; END $$")
     resp = client.get(path)
@@ -85,13 +87,22 @@ def trace_get(client: httpx.Client, observer: psycopg.Connection, container: str
     observer.execute(f"DO $$ BEGIN RAISE LOG '{token}end'; END $$")
 
     raw = subprocess.run(
-        ["docker", "logs", "--tail", "4000", container],
+        ["docker", "logs", "--since", since, container],
         check=True,
         capture_output=True,
         encoding="utf-8",
         errors="replace",
     )
     combined = raw.stdout + "\n" + raw.stderr
+    if token + "start" not in combined or token + "end" not in combined:
+        raw = subprocess.run(
+            ["docker", "logs", "--tail", "500000", container],
+            check=True,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        combined = raw.stdout + "\n" + raw.stderr
     assert token + "start" in combined and token + "end" in combined
     segment = combined.split(token + "start")[-1].split(token + "end")[0]
     sql_verbs = re.findall(
@@ -99,42 +110,31 @@ def trace_get(client: httpx.Client, observer: psycopg.Connection, container: str
         segment,
         re.I,
     )
+    if not sql_verbs:
+        raise RuntimeError(f"No SQL captured for {path}")
+    # Summarize repeated normalized SQL statements (counts only, no literals).
+    stmt_texts = re.findall(
+        r"LOG:\s+(?:execute [^:]+|statement):\s*((?:SELECT|UPDATE|INSERT|DELETE|WITH)\b[^\n]*)",
+        segment,
+        re.I,
+    )
+    counts: dict[str, int] = {}
+    for st in stmt_texts:
+        norm = re.sub(r"\$\d+", "$?", re.sub(r"\s+", " ", st).strip())[:160]
+        counts[norm] = counts.get(norm, 0) + 1
+    top_repeated = [
+        {"calls": c, "sql": s}
+        for s, c in sorted(counts.items(), key=lambda kv: kv[1], reverse=True)[:10]
+    ]
     temp_files = [int(n) for n in re.findall(r"temporary file:.*?size (\d+)", segment)]
-    plans = []
-    decoder = json.JSONDecoder()
-    for match in re.finditer(r"plan:\s*", segment):
-        plan = decoder.raw_decode(segment, match.end())[0]
-        qtext = plan.get("Query Text", "")
-        if "issue" not in qtext and "label" not in qtext:
-            continue
-        nodes = []
-        stack = [plan["Plan"]]
-        while stack:
-            node = stack.pop()
-            if node.get("Relation Name") or node.get("Node Type") in ("Sort", "Limit"):
-                nodes.append(
-                    {
-                        "nodeType": node.get("Node Type"),
-                        "relation": node.get("Relation Name"),
-                        "indexName": node.get("Index Name"),
-                        "actualRows": node.get("Actual Rows"),
-                        "rowsRemovedByFilter": node.get("Rows Removed by Filter", 0),
-                        "sharedHitBlocks": node.get("Shared Hit Blocks", 0),
-                        "sharedReadBlocks": node.get("Shared Read Blocks", 0),
-                        "tempWrittenBlocks": node.get("Temp Written Blocks", 0),
-                        "actualTotalTimeMs": node.get("Actual Total Time"),
-                    }
-                )
-            stack.extend(node.get("Plans", []))
-        plans.append({"query": re.sub(r"\s+", " ", qtext).strip()[:200], "nodes": nodes})
     return {
         "status": resp.status_code,
         "returned": len(data) if isinstance(data, list) else -1,
         "totalHeader": resp.headers.get("X-Total-Count"),
         "statementCount": len(sql_verbs),
-        "statements": sql_verbs,
+        "statementsByVerb": {v: sum(1 for x in sql_verbs if x.upper() == v) for v in sorted({x.upper() for x in sql_verbs})},
+        "topRepeated": top_repeated,
         "tempFileBytes": temp_files,
-        "plans": plans,
     }
 
 
@@ -192,6 +192,7 @@ def main() -> int:
     pg, pg_version = ensure_postgres(cfg.postgres)
     ensure_scale_template(pg, cfg)
 
+    drop_managed_db(pg, NAME)
     create_managed_db(pg, NAME, template=TPL_SCALE)
     try:
         with psycopg.connect(build_dsn(pg), autocommit=True) as observer:
@@ -199,7 +200,7 @@ def main() -> int:
                 "log_statement='all'",
                 "log_temp_files=0",
                 "log_parameter_max_length=0",
-                "auto_explain.log_min_duration='0ms'",
+                "auto_explain.log_min_duration='-1'",
             ):
                 observer.execute(f"ALTER DATABASE {NAME} SET {setting}")
 

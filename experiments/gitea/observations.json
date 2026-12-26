@@ -1,0 +1,465 @@
+{
+  "target": "go-gitea/gitea v28.5.0",
+  "commit": "e8593fc0200c32cf9a6511de73fe87d93f8fceb2",
+  "pgVersion": "16.16",
+  "port": 55443,
+  "health": {
+    "status": "pass",
+    "description": "dbcheck-gitea-local",
+    "checks": {
+      "database:ping": [
+        {
+          "status": "pass",
+          "time": "2026-12-26T10:54:46Z"
+        }
+      ],
+      "cache:ping": [
+        {
+          "status": "pass",
+          "time": "2026-12-26T10:54:46Z"
+        }
+      ]
+    }
+  },
+  "unauthStatus": 403,
+  "counts": {
+    "user": 1,
+    "repository": 2,
+    "label": 12,
+    "issue": 10000,
+    "issue_label": 27166,
+    "primaryIssues": 2000,
+    "primaryDistinctCreatedUnix": 8
+  },
+  "indexes": [
+    "CREATE INDEX \"IDX_issue_closed_unix\" ON public.issue USING btree (closed_unix)",
+    "CREATE INDEX \"IDX_issue_created_unix\" ON public.issue USING btree (created_unix)",
+    "CREATE INDEX \"IDX_issue_deadline_unix\" ON public.issue USING btree (deadline_unix)",
+    "CREATE INDEX \"IDX_issue_milestone_id\" ON public.issue USING btree (milestone_id)",
+    "CREATE INDEX \"IDX_issue_original_author_id\" ON public.issue USING btree (original_author_id)",
+    "CREATE INDEX \"IDX_issue_poster_id\" ON public.issue USING btree (poster_id)",
+    "CREATE INDEX \"IDX_issue_repo_closed_pull\" ON public.issue USING btree (repo_id, is_closed, is_pull)",
+    "CREATE INDEX \"IDX_issue_updated_unix\" ON public.issue USING btree (updated_unix)",
+    "CREATE UNIQUE INDEX \"UQE_issue_repo_index\" ON public.issue USING btree (repo_id, index)",
+    "CREATE UNIQUE INDEX issue_pkey ON public.issue USING btree (id)",
+    "CREATE UNIQUE INDEX \"UQE_issue_label_s\" ON public.issue_label USING btree (issue_id, label_id)",
+    "CREATE UNIQUE INDEX issue_label_pkey ON public.issue_label USING btree (id)",
+    "CREATE INDEX \"IDX_label_created_unix\" ON public.label USING btree (created_unix)",
+    "CREATE INDEX \"IDX_label_org_id\" ON public.label USING btree (org_id)",
+    "CREATE INDEX \"IDX_label_repo_id\" ON public.label USING btree (repo_id)",
+    "CREATE INDEX \"IDX_label_updated_unix\" ON public.label USING btree (updated_unix)",
+    "CREATE UNIQUE INDEX label_pkey ON public.label USING btree (id)"
+  ],
+  "multiLabelMembershipOk": true,
+  "dualLimit": {
+    "issues_all": {
+      "5": {
+        "status": 200,
+        "returned": 5,
+        "totalHeader": "2000",
+        "statementCount": 311,
+        "statementsByVerb": {
+          "SELECT": 310,
+          "UPDATE": 1
+        },
+        "topRepeated": [
+          {
+            "calls": 48,
+            "sql": "SELECT \"id\", \"lower_name\", \"name\", \"full_name\", \"email\", \"keep_email_private\", \"email_notifications_preference\", \"passwd\", \"passwd_hash_algo\", \"must_change_pass"
+          },
+          {
+            "calls": 24,
+            "sql": "SELECT * FROM \"label\" LEFT JOIN \"issue_label\" ON issue_label.label_id = label.id WHERE (issue_label.issue_id = $?) ORDER BY \"label\".\"name\" ASC"
+          },
+          {
+            "calls": 24,
+            "sql": "SELECT * FROM \"project\" INNER JOIN \"project_issue\" ON project.id=project_issue.project_id WHERE (project_issue.issue_id = $?) ORDER BY project.id ASC"
+          },
+          {
+            "calls": 23,
+            "sql": "SELECT * FROM \"user\" INNER JOIN \"issue_assignees\" ON assignee_id = \"user\".id WHERE (issue_assignees.issue_id = $?)"
+          },
+          {
+            "calls": 23,
+            "sql": "SELECT \"id\", \"owner_id\", \"owner_name\", \"lower_name\", \"name\", \"description\", \"website\", \"original_service_type\", \"original_url\", \"default_branch\", \"default_wiki_"
+          },
+          {
+            "calls": 22,
+            "sql": "SELECT \"id\", \"uuid\", \"repo_id\", \"issue_id\", \"release_id\", \"uploader_id\", \"comment_id\", \"name\", \"download_count\", \"size\", \"created_unix\" FROM \"attachment\" WHERE "
+          },
+          {
+            "calls": 20,
+            "sql": "SELECT \"id\", \"type\", \"issue_id\", \"comment_id\", \"user_id\", \"original_author_id\", \"original_author\", \"created_unix\" FROM \"reaction\" WHERE reaction.issue_id=$? AND"
+          },
+          {
+            "calls": 20,
+            "sql": "SELECT uid FROM \"issue_user\" WHERE (issue_id=$?) AND (is_mentioned=$?)"
+          },
+          {
+            "calls": 20,
+            "sql": "SELECT \"id\", \"type\", \"reviewer_id\", \"reviewer_team_id\", \"original_author\", \"original_author_id\", \"issue_id\", \"content\", \"official\", \"commit_id\", \"stale\", \"dismi"
+          },
+          {
+            "calls": 20,
+            "sql": "SELECT user_id FROM \"issue_watch\" WHERE (issue_id=$?) AND (is_watching = $?)"
+          }
+        ],
+        "tempFileBytes": []
+      },
+      "50": {
+        "status": 200,
+        "returned": 50,
+        "totalHeader": "2000",
+        "statementCount": 2642,
+        "statementsByVerb": {
+          "SELECT": 2641,
+          "UPDATE": 1
+        },
+        "topRepeated": [
+          {
+            "calls": 425,
+            "sql": "SELECT \"id\", \"lower_name\", \"name\", \"full_name\", \"email\", \"keep_email_private\", \"email_notifications_preference\", \"passwd\", \"passwd_hash_algo\", \"must_change_pass"
+          },
+          {
+            "calls": 214,
+            "sql": "SELECT * FROM \"project\" INNER JOIN \"project_issue\" ON project.id=project_issue.project_id WHERE (project_issue.issue_id = $?) ORDER BY project.id ASC"
+          },
+          {
+            "calls": 214,
+            "sql": "SELECT * FROM \"user\" INNER JOIN \"issue_assignees\" ON assignee_id = \"user\".id WHERE (issue_assignees.issue_id = $?)"
+          },
+          {
+            "calls": 214,
+            "sql": "SELECT \"id\", \"uuid\", \"repo_id\", \"issue_id\", \"release_id\", \"uploader_id\", \"comment_id\", \"name\", \"download_count\", \"size\", \"created_unix\" FROM \"attachment\" WHERE "
+          },
+          {
+            "calls": 213,
+            "sql": "SELECT \"id\", \"owner_id\", \"owner_name\", \"lower_name\", \"name\", \"description\", \"website\", \"original_service_type\", \"original_url\", \"default_branch\", \"default_wiki_"
+          },
+          {
+            "calls": 213,
+            "sql": "SELECT * FROM \"label\" LEFT JOIN \"issue_label\" ON issue_label.label_id = label.id WHERE (issue_label.issue_id = $?) ORDER BY \"label\".\"name\" ASC"
+          },
+          {
+            "calls": 164,
+            "sql": "SELECT \"id\", \"repo_id\", \"issue_id\", \"is_pull\", \"pin_order\" FROM \"issue_pin\" WHERE (repo_id = $?) AND (issue_id = $?) LIMIT 1"
+          },
+          {
+            "calls": 163,
+            "sql": "SELECT \"id\", \"type\", \"issue_id\", \"comment_id\", \"user_id\", \"original_author_id\", \"original_author\", \"created_unix\" FROM \"reaction\" WHERE reaction.issue_id=$? AND"
+          },
+          {
+            "calls": 163,
+            "sql": "SELECT uid FROM \"issue_user\" WHERE (issue_id=$?) AND (is_mentioned=$?)"
+          },
+          {
+            "calls": 163,
+            "sql": "SELECT \"id\", \"type\", \"reviewer_id\", \"reviewer_team_id\", \"original_author\", \"original_author_id\", \"issue_id\", \"content\", \"official\", \"commit_id\", \"stale\", \"dismi"
+          }
+        ],
+        "tempFileBytes": []
+      }
+    },
+    "issues_bug_backend": {
+      "5": {
+        "status": 200,
+        "returned": 5,
+        "totalHeader": "800",
+        "statementCount": 447,
+        "statementsByVerb": {
+          "SELECT": 446,
+          "UPDATE": 1
+        },
+        "topRepeated": [
+          {
+            "calls": 67,
+            "sql": "SELECT \"id\", \"lower_name\", \"name\", \"full_name\", \"email\", \"keep_email_private\", \"email_notifications_preference\", \"passwd\", \"passwd_hash_algo\", \"must_change_pass"
+          },
+          {
+            "calls": 35,
+            "sql": "SELECT \"id\", \"owner_id\", \"owner_name\", \"lower_name\", \"name\", \"description\", \"website\", \"original_service_type\", \"original_url\", \"default_branch\", \"default_wiki_"
+          },
+          {
+            "calls": 34,
+            "sql": "SELECT * FROM \"label\" LEFT JOIN \"issue_label\" ON issue_label.label_id = label.id WHERE (issue_label.issue_id = $?) ORDER BY \"label\".\"name\" ASC"
+          },
+          {
+            "calls": 34,
+            "sql": "SELECT * FROM \"project\" INNER JOIN \"project_issue\" ON project.id=project_issue.project_id WHERE (project_issue.issue_id = $?) ORDER BY project.id ASC"
+          },
+          {
+            "calls": 34,
+            "sql": "SELECT * FROM \"user\" INNER JOIN \"issue_assignees\" ON assignee_id = \"user\".id WHERE (issue_assignees.issue_id = $?)"
+          },
+          {
+            "calls": 34,
+            "sql": "SELECT \"id\", \"uuid\", \"repo_id\", \"issue_id\", \"release_id\", \"uploader_id\", \"comment_id\", \"name\", \"download_count\", \"size\", \"created_unix\" FROM \"attachment\" WHERE "
+          },
+          {
+            "calls": 29,
+            "sql": "SELECT \"id\", \"repo_id\", \"index\", \"poster_id\", \"original_author\", \"original_author_id\", \"name\", \"content\", \"content_version\", \"milestone_id\", \"priority\", \"is_clo"
+          },
+          {
+            "calls": 29,
+            "sql": "SELECT \"id\", \"type\", \"poster_id\", \"original_author\", \"original_author_id\", \"issue_id\", \"label_id\", \"old_project_id\", \"project_id\", \"old_milestone_id\", \"mileston"
+          },
+          {
+            "calls": 29,
+            "sql": "SELECT \"id\", \"repo_id\", \"issue_id\", \"is_pull\", \"pin_order\" FROM \"issue_pin\" WHERE (repo_id = $?) AND (issue_id = $?) LIMIT 1"
+          },
+          {
+            "calls": 29,
+            "sql": "SELECT \"id\", \"type\", \"issue_id\", \"comment_id\", \"user_id\", \"original_author_id\", \"original_author\", \"created_unix\" FROM \"reaction\" WHERE reaction.issue_id=$? AND"
+          }
+        ],
+        "tempFileBytes": []
+      },
+      "50": {
+        "status": 200,
+        "returned": 50,
+        "totalHeader": "800",
+        "statementCount": 2704,
+        "statementsByVerb": {
+          "SELECT": 2703,
+          "UPDATE": 1
+        },
+        "topRepeated": [
+          {
+            "calls": 434,
+            "sql": "SELECT \"id\", \"lower_name\", \"name\", \"full_name\", \"email\", \"keep_email_private\", \"email_notifications_preference\", \"passwd\", \"passwd_hash_algo\", \"must_change_pass"
+          },
+          {
+            "calls": 217,
+            "sql": "SELECT \"id\", \"uuid\", \"repo_id\", \"issue_id\", \"release_id\", \"uploader_id\", \"comment_id\", \"name\", \"download_count\", \"size\", \"created_unix\" FROM \"attachment\" WHERE "
+          },
+          {
+            "calls": 217,
+            "sql": "SELECT * FROM \"user\" INNER JOIN \"issue_assignees\" ON assignee_id = \"user\".id WHERE (issue_assignees.issue_id = $?)"
+          },
+          {
+            "calls": 217,
+            "sql": "SELECT \"id\", \"owner_id\", \"owner_name\", \"lower_name\", \"name\", \"description\", \"website\", \"original_service_type\", \"original_url\", \"default_branch\", \"default_wiki_"
+          },
+          {
+            "calls": 216,
+            "sql": "SELECT * FROM \"label\" LEFT JOIN \"issue_label\" ON issue_label.label_id = label.id WHERE (issue_label.issue_id = $?) ORDER BY \"label\".\"name\" ASC"
+          },
+          {
+            "calls": 216,
+            "sql": "SELECT * FROM \"project\" INNER JOIN \"project_issue\" ON project.id=project_issue.project_id WHERE (project_issue.issue_id = $?) ORDER BY project.id ASC"
+          },
+          {
+            "calls": 168,
+            "sql": "SELECT \"id\", \"repo_id\", \"index\", \"poster_id\", \"original_author\", \"original_author_id\", \"name\", \"content\", \"content_version\", \"milestone_id\", \"priority\", \"is_clo"
+          },
+          {
+            "calls": 168,
+            "sql": "SELECT \"id\", \"type\", \"reviewer_id\", \"reviewer_team_id\", \"original_author\", \"original_author_id\", \"issue_id\", \"content\", \"official\", \"commit_id\", \"stale\", \"dismi"
+          },
+          {
+            "calls": 168,
+            "sql": "SELECT \"id\", \"type\", \"issue_id\", \"comment_id\", \"user_id\", \"original_author_id\", \"original_author\", \"created_unix\" FROM \"reaction\" WHERE reaction.issue_id=$? AND"
+          },
+          {
+            "calls": 168,
+            "sql": "SELECT uid FROM \"issue_user\" WHERE (issue_id=$?) AND (is_mentioned=$?)"
+          }
+        ],
+        "tempFileBytes": []
+      }
+    },
+    "issues_search_bug_50": {
+      "status": 200,
+      "returned": 50,
+      "totalHeader": "5000",
+      "statementCount": 2844,
+      "statementsByVerb": {
+        "SELECT": 2843,
+        "UPDATE": 1
+      },
+      "topRepeated": [
+        {
+          "calls": 456,
+          "sql": "SELECT \"id\", \"lower_name\", \"name\", \"full_name\", \"email\", \"keep_email_private\", \"email_notifications_preference\", \"passwd\", \"passwd_hash_algo\", \"must_change_pass"
+        },
+        {
+          "calls": 227,
+          "sql": "SELECT \"id\", \"uuid\", \"repo_id\", \"issue_id\", \"release_id\", \"uploader_id\", \"comment_id\", \"name\", \"download_count\", \"size\", \"created_unix\" FROM \"attachment\" WHERE "
+        },
+        {
+          "calls": 227,
+          "sql": "SELECT * FROM \"label\" LEFT JOIN \"issue_label\" ON issue_label.label_id = label.id WHERE (issue_label.issue_id = $?) ORDER BY \"label\".\"name\" ASC"
+        },
+        {
+          "calls": 227,
+          "sql": "SELECT \"id\", \"owner_id\", \"owner_name\", \"lower_name\", \"name\", \"description\", \"website\", \"original_service_type\", \"original_url\", \"default_branch\", \"default_wiki_"
+        },
+        {
+          "calls": 226,
+          "sql": "SELECT * FROM \"project\" INNER JOIN \"project_issue\" ON project.id=project_issue.project_id WHERE (project_issue.issue_id = $?) ORDER BY project.id ASC"
+        },
+        {
+          "calls": 226,
+          "sql": "SELECT * FROM \"user\" INNER JOIN \"issue_assignees\" ON assignee_id = \"user\".id WHERE (issue_assignees.issue_id = $?)"
+        },
+        {
+          "calls": 179,
+          "sql": "SELECT \"id\", \"repo_id\", \"index\", \"poster_id\", \"original_author\", \"original_author_id\", \"name\", \"content\", \"content_version\", \"milestone_id\", \"priority\", \"is_clo"
+        },
+        {
+          "calls": 178,
+          "sql": "SELECT \"id\", \"type\", \"issue_id\", \"comment_id\", \"user_id\", \"original_author_id\", \"original_author\", \"created_unix\" FROM \"reaction\" WHERE reaction.issue_id=$? AND"
+        },
+        {
+          "calls": 177,
+          "sql": "SELECT \"id\", \"type\", \"reviewer_id\", \"reviewer_team_id\", \"original_author\", \"original_author_id\", \"issue_id\", \"content\", \"official\", \"commit_id\", \"stale\", \"dismi"
+        },
+        {
+          "calls": 177,
+          "sql": "SELECT \"id\", \"repo_id\", \"issue_id\", \"is_pull\", \"pin_order\" FROM \"issue_pin\" WHERE (repo_id = $?) AND (issue_id = $?) LIMIT 1"
+        }
+      ],
+      "tempFileBytes": []
+    }
+  },
+  "walks": {
+    "all_full_limit50": {
+      "limit": 50,
+      "pagesFetched": 40,
+      "pageSizes": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        0
+      ],
+      "totalHeaders": [
+        "2000"
+      ],
+      "expectedCount": 2000,
+      "walkedCount": 2000,
+      "distinctCount": 2000,
+      "exactOrderAndSetMatch": true,
+      "exactSetMatch": true,
+      "duplicateCount": 0,
+      "missingFromHttp": [],
+      "extraInHttp": []
+    },
+    "labels_full_limit50": {
+      "limit": 50,
+      "pagesFetched": 16,
+      "pageSizes": [
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        50,
+        0
+      ],
+      "totalHeaders": [
+        "800"
+      ],
+      "expectedCount": 800,
+      "walkedCount": 800,
+      "distinctCount": 800,
+      "exactOrderAndSetMatch": true,
+      "exactSetMatch": true,
+      "duplicateCount": 0,
+      "missingFromHttp": [],
+      "extraInHttp": []
+    },
+    "all_tied_pages_1_to_6_limit10": {
+      "limit": 10,
+      "pagesFetched": 6,
+      "pageSizes": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "totalHeaders": [
+        "2000"
+      ],
+      "expectedCount": 60,
+      "walkedCount": 60,
+      "distinctCount": 60,
+      "exactOrderAndSetMatch": true,
+      "exactSetMatch": true,
+      "duplicateCount": 0,
+      "missingFromHttp": [],
+      "extraInHttp": []
+    },
+    "labels_tied_pages_1_to_6_limit10": {
+      "limit": 10,
+      "pagesFetched": 6,
+      "pageSizes": [
+        10,
+        10,
+        10,
+        10,
+        10,
+        10
+      ],
+      "totalHeaders": [
+        "800"
+      ],
+      "expectedCount": 60,
+      "walkedCount": 60,
+      "distinctCount": 60,
+      "exactOrderAndSetMatch": true,
+      "exactSetMatch": true,
+      "duplicateCount": 0,
+      "missingFromHttp": [],
+      "extraInHttp": []
+    }
+  }
+}

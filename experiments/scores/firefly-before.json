@@ -1,0 +1,95 @@
+{
+  "engineTree": "7d7ebccec75f10d571ef4de641db9dfadd09351e",
+  "target": "6534e32814746d805f75b5839fdfee974dd19068",
+  "packetBytes": 366,
+  "status": "INCONCLUSIVE",
+  "runId": "6534e32-20261226T102901Z",
+  "pgVersion": "16.16",
+  "scaleRows": 8225,
+  "durationMs": 121499,
+  "summary": {
+    "bugs": 0,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [],
+  "metrics": [
+    {
+      "p50Ms": 680.78,
+      "p95Ms": 1006.09,
+      "p99Ms": 1006.09,
+      "queries": 17,
+      "sharedBlocks": 174,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.889
+    },
+    {
+      "p50Ms": 4289.88,
+      "p95Ms": 7340.06,
+      "p99Ms": 7340.06,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 686,
+      "repeated": []
+    },
+    {
+      "flow": "transactions_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        17,
+        17
+      ],
+      "slope": 0.0,
+      "plans": 16
+    },
+    {
+      "flow": "accounts_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "queries": [
+        24,
+        24
+      ],
+      "inconclusive": "list: inconclusive dual_limit: requested 5/50, received 2/2. Check limitParam, resultsPath and fixture size."
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 686,
+      "repeated": []
+    },
+    {
+      "flow": "transfer_same_key_burst",
+      "step": "transfer",
+      "mode": "same_key_burst",
+      "concurrency": 6,
+      "accepted": 6,
+      "invariants": 1,
+      "violations": 0
+    }
+  ]
+}

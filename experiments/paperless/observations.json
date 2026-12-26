@@ -1,0 +1,174 @@
+{
+  "pgVersion": "16.16",
+  "healthStatus": 200,
+  "tagIds": {
+    "alpha": 1,
+    "beta": 2,
+    "gamma": 3,
+    "delta": 4,
+    "inbox-a": 5,
+    "inbox-b": 6,
+    "grp-0": 7,
+    "grp-1": 8,
+    "grp-2": 9,
+    "other-a": 10,
+    "other-b": 11,
+    "unused": 12
+  },
+  "totalDocumentsInDb": 6000,
+  "totalTagLinksInDb": 9106,
+  "cases": {
+    "all": {
+      "path": "/api/documents/",
+      "expectedTotal": 4050,
+      "apiCountsSeen": [
+        4050
+      ],
+      "countMatches": true,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 100,
+      "duplicateCountInSlice": 0,
+      "exactOrderMatch": true,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": []
+    },
+    "tags_all_2": {
+      "path": "/api/documents/?tags__id__all=1,2",
+      "expectedTotal": 667,
+      "apiCountsSeen": [
+        667
+      ],
+      "countMatches": true,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 100,
+      "duplicateCountInSlice": 0,
+      "exactOrderMatch": true,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": []
+    },
+    "tags_all_3": {
+      "path": "/api/documents/?tags__id__all=1,2,3",
+      "expectedTotal": 134,
+      "apiCountsSeen": [
+        134
+      ],
+      "countMatches": true,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 100,
+      "duplicateCountInSlice": 0,
+      "exactOrderMatch": true,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": []
+    },
+    "tags_in": {
+      "path": "/api/documents/?tags__id__in=1,2,3",
+      "expectedTotal": 2944,
+      "apiCountsSeen": [
+        2944
+      ],
+      "countMatches": true,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 100,
+      "duplicateCountInSlice": 0,
+      "exactOrderMatch": true,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": []
+    },
+    "tags_none": {
+      "path": "/api/documents/?tags__id__none=1,2",
+      "expectedTotal": 1373,
+      "apiCountsSeen": [
+        1373
+      ],
+      "countMatches": true,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 100,
+      "duplicateCountInSlice": 0,
+      "exactOrderMatch": true,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": []
+    },
+    "inbox_true": {
+      "path": "/api/documents/?is_in_inbox=true",
+      "expectedTotal": 200,
+      "apiCountsSeen": [
+        200
+      ],
+      "countMatches": true,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 100,
+      "duplicateCountInSlice": 0,
+      "exactOrderMatch": true,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": []
+    },
+    "tag_name_grp": {
+      "path": "/api/documents/?tags__name__icontains=grp-",
+      "expectedTotal": 1600,
+      "apiCountsSeen": [
+        3600
+      ],
+      "countMatches": false,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 45,
+      "duplicateCountInSlice": 55,
+      "exactOrderMatch": false,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": [
+        3891,
+        3892,
+        3893,
+        3894,
+        3901
+      ]
+    },
+    "is_tagged_true": {
+      "path": "/api/documents/?is_tagged=true",
+      "expectedTotal": 3554,
+      "apiCountsSeen": [
+        3554
+      ],
+      "countMatches": true,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 100,
+      "duplicateCountInSlice": 0,
+      "exactOrderMatch": true,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": []
+    },
+    "is_tagged_false": {
+      "path": "/api/documents/?is_tagged=false",
+      "expectedTotal": 496,
+      "apiCountsSeen": [
+        496
+      ],
+      "countMatches": true,
+      "pagesChecked": 4,
+      "returned": 100,
+      "distinctReturned": 100,
+      "duplicateCountInSlice": 0,
+      "exactOrderMatch": true,
+      "sqlCountPageSize5": 16,
+      "sqlCountPageSize50": 16,
+      "sampleDuplicateIds": []
+    }
+  },
+  "beyondPageStatus": 404,
+  "unauthStatus": 401
+}

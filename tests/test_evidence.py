@@ -103,6 +103,10 @@ def test_large_nonselective_scan_does_not_prove_missing_index():
                     "Actual Rows": 20001, "Rows Removed by Filter": 39999}}
     assert not find_bottlenecks(doc)
     assert find_bottlenecks(doc, rows_removed_ratio_threshold=0.6)
+    tiny = {"Plan": {"Node Type": "Seq Scan", "Relation Name": "tags",
+                     "Actual Rows": 1, "Rows Removed by Filter": 119}}
+    assert not find_bottlenecks(tiny)
+    assert find_bottlenecks(tiny, seq_scan_min_rows=100)
 
 
 def test_temp_io_is_attributed_to_writer_not_parent():

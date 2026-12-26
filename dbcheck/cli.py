@@ -395,6 +395,8 @@ def run(
     typer.echo(format_output(report, out_path, as_json=as_json))
     if report.findings or report.regressions:
         raise typer.Exit(code=1)
+    if report.inconclusive:
+        raise typer.Exit(code=2)
 
 
 @app.command()
@@ -425,6 +427,8 @@ def verify(
     report, _ = _execute_suites(
         repo_root, cfg, flows_file.model_copy(update={"flows": matches}), {suite}, scale_rows
     )
+    if report.inconclusive:
+        raise typer.BadParameter(report.inconclusive[0]["inconclusive"])
     # A rewrite can change the SQL fingerprint while leaving the same problem.
     hit = next((f for f in report.findings if f.id == finding_id), None)
     if hit is None:

@@ -16,6 +16,7 @@ from dbcheck.config.schema import (
     EndpointMetric,
     Finding,
     FlowSpec,
+    FlowStep,
     PostgresConfig,
     ThresholdsConfig,
 )
@@ -63,6 +64,42 @@ async def _capture_auto_explain(
         return read_logs_between_markers(pg_cfg.container_name, start_marker, end_marker)
     finally:
         set_auto_explain_min_duration(pg_cfg, "250ms")
+
+
+def _response_size(step: FlowStep, response: httpx.Response) -> int:
+    """Measure list length when specified or when the JSON shape is unambiguous."""
+    cfg = step.attack
+    assert cfg is not None
+    explicit = "results_path" in cfg.model_fields_set
+    try:
+        data = response.json()
+    except ValueError as exc:
+        raise RuntimeError(f"{step.id}: dual_limit requires a JSON list response") from exc
+    if isinstance(data, list) and (not explicit or cfg.results_path == "$"):
+        return len(data)
+    if not explicit and isinstance(data, dict) and cfg.results_path not in data:
+        lists = [v for v in data.values() if isinstance(v, list)]
+        if len(lists) == 1:
+            return len(lists[0])
+    for part in cfg.results_path.removeprefix("$.").split("."):
+        if not isinstance(data, dict) or part not in data:
+            raise RuntimeError(f"{step.id}: set resultsPath to the list measured by dual_limit")
+        data = data[part]
+    if not isinstance(data, list):
+        raise RuntimeError(f"{step.id}: resultsPath must select a list")
+    return len(data)
+
+def _measure_growth(step: FlowStep, small: httpx.Response, large: httpx.Response,
+                    queries: tuple[int, int]) -> tuple[int, int, float]:
+    cfg = step.attack
+    assert cfg is not None
+    low, high = _response_size(step, small), _response_size(step, large)
+    if not (0 < low <= cfg.small_limit and low < high <= cfg.large_limit):
+        raise RuntimeError(
+            f"{step.id}: inconclusive dual_limit: requested {cfg.small_limit}/{cfg.large_limit}, "
+            f"received {low}/{high}. Check limitParam, resultsPath and fixture size."
+        )
+    return low, high, (queries[1] - queries[0]) / (high - low)
 
 
 def _percentile(values: list[float], pct: float) -> float:
@@ -123,7 +160,7 @@ async def run_s2_scale_explain(
 
                     # Small limit measurement
                     b_small = snapshot_pg_stat_statements(dsn)
-                    check_status(step, await client.request(step.method, small_path, headers=headers))
+                    resp_small = check_status(step, await client.request(step.method, small_path, headers=headers))
                     a_small = snapshot_pg_stat_statements(dsn)
                     q_small, _, _, _ = diff_pg_stat_statements(b_small, a_small)
 
@@ -135,6 +172,17 @@ async def run_s2_scale_explain(
                     latencies.append((time.perf_counter() - t0) * 1000.0)
                     a_large = snapshot_pg_stat_statements(dsn)
                     q_large, shared_large, temp_large, per_q = diff_pg_stat_statements(b_large, a_large)
+
+                    try:
+                        low, high, slope = _measure_growth(step, resp_small, resp_large, (q_small, q_large))
+                    except RuntimeError as exc:
+                        if probes is None:
+                            raise
+                        probes.append({"flow": flow.id, "step": step.id, "mode": "dual_limit",
+                                       "requested": [small_n, large_n], "returned": [low, high],
+                                       "queries": [q_small, q_large],
+                                       "inconclusive": str(exc)})
+                        continue
 
                     for _ in range(2):
                         t1 = time.perf_counter()
@@ -168,10 +216,10 @@ async def run_s2_scale_explain(
                         rowsRemovedRatio=round(max_ratio, 3) if max_ratio else None,
                     )
 
-                    slope = (q_large - q_small) / max(1, (large_n - small_n))
                     if probes is not None:
                         probes.append({"flow": flow.id, "step": step.id, "mode": "dual_limit",
-                                       "requested": [small_n, large_n], "queries": [q_small, q_large],
+                                       "requested": [small_n, large_n], "returned": [low, high],
+                                       "queries": [q_small, q_large],
                                        "slope": round(slope, 3), "plans": len(plans)})
                     hot_sql_raw = per_q[0]["query"] if per_q else ""
                     hot_sql_norm = normalize_sql(hot_sql_raw) if hot_sql_raw else ""
@@ -192,13 +240,14 @@ async def run_s2_scale_explain(
                                 evidence=(
                                     f"{step.attack.limit_param}={small_n} -> {q_small}q; "
                                     f"{step.attack.limit_param}={large_n} -> {q_large}q "
-                                    f"(slope={slope:.2f}); status={resp_large.status_code}; "
+                                    f"(rows={low}/{high}, slope={slope:.2f}); status={resp_large.status_code}; "
                                     f"p95={_percentile(latencies, 95)}ms"
                                 ),
                                 hot_sql=compact_sql or None,
                                 status="CONFIRMED",
                                 flow_id=flow.id,
                                 metrics={
+                                    "returned": [low, high],
                                     "qSmall": q_small,
                                     "qLarge": q_large,
                                     "slope": round(slope, 3),

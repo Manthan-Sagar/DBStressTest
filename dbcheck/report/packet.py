@@ -10,7 +10,7 @@ from dbcheck.config.schema import RunReport
 
 
 def build_compact_packet(report: RunReport, full_log_path: Path) -> dict[str, Any]:
-    if not report.findings and not report.regressions:
+    if not report.findings and not report.regressions and not report.inconclusive:
         return {
             "status": "PASS",
             "coverage": (
@@ -40,10 +40,14 @@ def build_compact_packet(report: RunReport, full_log_path: Path) -> dict[str, An
         bugs.append(item)
 
     packet: dict[str, Any] = {
-        "status": "FAIL",
+        "status": "FAIL" if report.findings or report.regressions else "INCONCLUSIVE",
         "bugs": bugs,
         "full_log": str(full_log_path),
     }
+    if report.inconclusive:
+        packet["inconclusive"] = [
+            {"flow": p["flow"], "reason": p["inconclusive"]} for p in report.inconclusive[:3]
+        ]
     if report.regressions:
         packet["regressions"] = report.regressions[:5]
     return packet
@@ -52,7 +56,7 @@ def build_compact_packet(report: RunReport, full_log_path: Path) -> dict[str, An
 def format_output(report: RunReport, full_log_path: Path, as_json: bool = False) -> str:
     if as_json:
         return json.dumps(build_compact_packet(report, full_log_path), indent=2)
-    if not report.findings and not report.regressions:
+    if not report.findings and not report.regressions and not report.inconclusive:
         return (
             f"PASS: 0 bugs, 0 regressions, "
             f"{report.coverage.tables_hit}/{report.coverage.tables_total} tables, "

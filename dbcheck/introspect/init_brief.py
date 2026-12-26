@@ -70,6 +70,7 @@ def render_init_brief(schema: SchemaInfo, routes: list[RouteInfo]) -> str:
             "- Cover every table and route listed above (or note why a route is excluded).",
             "- Add `invariants` SQL checks for balance, ledger conservation, stock, or status rules.",
             "- Attach `attack` modes where relevant: `same_key_burst`, `deadlock_pair`, `dual_limit`, `explain_probe`, `boundary`, `cascade_delete`, `pool_leak`.",
+            '- For dual_limit set resultsPath to the returned array (e.g. "items", "data.results" or "$"). Both probes must return a positive and increasing number of items.',
             '- For stable offset lists with unique IDs use `"attack":{"mode":"pagination","resultsPath":"results","identity":"id","pageSize":10,"maxPages":3}`. Set limitParam and offsetParam for other parameter names. For numbered pages use pageParam instead of offsetParam (pageStart defaults to 1). Enable uniqueIds only if each entity may occur once, including within a page.',
             "- Verify routes and authentication against the app. Static discovery can miss dynamic registrations.",
             "- For migration-created data, configure seed.customSeedCommand to populate the managed template instead of generic COPY. The command must handle each requested DBCHECK_TEMPLATE (scale or boundary).",

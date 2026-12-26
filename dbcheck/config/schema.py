@@ -204,6 +204,11 @@ class RunReport(BaseModel):
     summary: dict[str, int]
     metrics: dict[str, EndpointMetric] = Field(default_factory=dict)
     probes: list[dict[str, Any]] = Field(default_factory=list)
+
+    @property
+    def inconclusive(self) -> list[dict[str, Any]]:
+        return [probe for probe in self.probes if probe.get("inconclusive")]
+
     findings: list[Finding] = Field(default_factory=list)
     regressions: list[dict[str, Any]] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)

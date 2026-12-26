@@ -34,7 +34,7 @@ def main() -> int:
     )
     try:
         packet = json.loads(result.stdout)
-        if result.returncode != {"PASS": 0, "FAIL": 1}[packet["status"]]:
+        if result.returncode != {"PASS": 0, "FAIL": 1, "INCONCLUSIVE": 2}[packet["status"]]:
             raise ValueError("unexpected CLI exit code")
         path = Path(packet["full_log"]).resolve()
         if path.parent != repo / ".dbcheck" / "runs":

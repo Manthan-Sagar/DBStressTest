@@ -1,0 +1,342 @@
+{
+  "target": "gotify/server v3.2.0",
+  "commit": "f9b1bc6572545ab1aaec99c5d928d7708711233b",
+  "pgVersion": "16.16",
+  "port": 55437,
+  "health": {
+    "health": "green",
+    "database": "green"
+  },
+  "unauthStatus": 401,
+  "counts": {
+    "users": 2000,
+    "applications": 2001,
+    "clients": 1,
+    "messages": 60000,
+    "user1Messages": 20000,
+    "app1Messages": 15000
+  },
+  "indexes": [
+    "CREATE UNIQUE INDEX _dbcheck_marker_pkey ON public._dbcheck_marker USING btree (id)",
+    "CREATE UNIQUE INDEX applications_pkey ON public.applications USING btree (id)",
+    "CREATE INDEX idx_applications_user_id ON public.applications USING btree (user_id)",
+    "CREATE UNIQUE INDEX uix_application_user_id_sort_key ON public.applications USING btree (user_id, sort_key)",
+    "CREATE UNIQUE INDEX uix_applications_token ON public.applications USING btree (token)",
+    "CREATE UNIQUE INDEX clients_pkey ON public.clients USING btree (id)",
+    "CREATE INDEX idx_clients_expires_at ON public.clients USING btree (expires_at)",
+    "CREATE INDEX idx_clients_user_id ON public.clients USING btree (user_id)",
+    "CREATE UNIQUE INDEX uix_clients_token ON public.clients USING btree (token)",
+    "CREATE INDEX idx_messages_id ON public.messages USING btree (id)",
+    "CREATE UNIQUE INDEX messages_pkey ON public.messages USING btree (id)",
+    "CREATE UNIQUE INDEX plugin_confs_pkey ON public.plugin_confs USING btree (id)",
+    "CREATE UNIQUE INDEX uix_plugin_confs_token ON public.plugin_confs USING btree (token)",
+    "CREATE UNIQUE INDEX uix_users_name ON public.users USING btree (name)",
+    "CREATE UNIQUE INDEX uix_users_oidc_id ON public.users USING btree (oidc_id)",
+    "CREATE UNIQUE INDEX users_pkey ON public.users USING btree (id)"
+  ],
+  "applicationsReturned": 2,
+  "clientsReturned": 1,
+  "dualLimit": {
+    "/message": {
+      "5": {
+        "status": 200,
+        "returned": 5,
+        "statementCount": 2,
+        "statements": [
+          "SELECT",
+          "SELECT"
+        ],
+        "tempFileBytes": [],
+        "plans": [
+          {
+            "query": "SELECT \"messages\".\"id\",\"messages\".\"application_id\",\"messages\".\"message\",\"messages\".\"title\",\"messages\".\"priority\",\"messages\".\"extras\",\"messages\".\"date\" FROM \"messages\" JOIN applications ON applications",
+            "nodes": [
+              {
+                "nodeType": "Limit",
+                "relation": null,
+                "indexName": null,
+                "actualRows": 6,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 1708,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 29.653
+              },
+              {
+                "nodeType": "Index Scan",
+                "relation": "applications",
+                "indexName": "idx_applications_user_id",
+                "actualRows": 2,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 5,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 0.029
+              },
+              {
+                "nodeType": "Index Scan",
+                "relation": "messages",
+                "indexName": "idx_messages_id",
+                "actualRows": 40006,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 1703,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 8.13
+              }
+            ]
+          }
+        ]
+      },
+      "50": {
+        "status": 200,
+        "returned": 50,
+        "statementCount": 2,
+        "statements": [
+          "SELECT",
+          "SELECT"
+        ],
+        "tempFileBytes": [],
+        "plans": [
+          {
+            "query": "SELECT \"messages\".\"id\",\"messages\".\"application_id\",\"messages\".\"message\",\"messages\".\"title\",\"messages\".\"priority\",\"messages\".\"extras\",\"messages\".\"date\" FROM \"messages\" JOIN applications ON applications",
+            "nodes": [
+              {
+                "nodeType": "Limit",
+                "relation": null,
+                "indexName": null,
+                "actualRows": 51,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 2228,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 25.688
+              },
+              {
+                "nodeType": "Sort",
+                "relation": null,
+                "indexName": null,
+                "actualRows": 51,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 2228,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 25.681
+              },
+              {
+                "nodeType": "Index Scan",
+                "relation": "applications",
+                "indexName": "idx_applications_user_id",
+                "actualRows": 2,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 5,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 0.039
+              },
+              {
+                "nodeType": "Seq Scan",
+                "relation": "messages",
+                "indexName": null,
+                "actualRows": 60000,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 2223,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 8.544
+              }
+            ]
+          }
+        ]
+      }
+    },
+    "/application/1/message": {
+      "5": {
+        "status": 200,
+        "returned": 5,
+        "statementCount": 3,
+        "statements": [
+          "SELECT",
+          "SELECT",
+          "SELECT"
+        ],
+        "tempFileBytes": [],
+        "plans": [
+          {
+            "query": "SELECT * FROM \"messages\" WHERE application_id = $1 ORDER BY messages.id desc LIMIT $2",
+            "nodes": [
+              {
+                "nodeType": "Limit",
+                "relation": null,
+                "indexName": null,
+                "actualRows": 6,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 1703,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 6.294
+              },
+              {
+                "nodeType": "Index Scan",
+                "relation": "messages",
+                "indexName": "idx_messages_id",
+                "actualRows": 6,
+                "rowsRemovedByFilter": 40002,
+                "sharedHitBlocks": 1703,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 6.287
+              }
+            ]
+          }
+        ]
+      },
+      "50": {
+        "status": 200,
+        "returned": 50,
+        "statementCount": 3,
+        "statements": [
+          "SELECT",
+          "SELECT",
+          "SELECT"
+        ],
+        "tempFileBytes": [],
+        "plans": [
+          {
+            "query": "SELECT * FROM \"messages\" WHERE application_id = $1 ORDER BY messages.id desc LIMIT $2",
+            "nodes": [
+              {
+                "nodeType": "Limit",
+                "relation": null,
+                "indexName": null,
+                "actualRows": 51,
+                "rowsRemovedByFilter": 0,
+                "sharedHitBlocks": 1705,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 6.919
+              },
+              {
+                "nodeType": "Index Scan",
+                "relation": "messages",
+                "indexName": "idx_messages_id",
+                "actualRows": 51,
+                "rowsRemovedByFilter": 40017,
+                "sharedHitBlocks": 1705,
+                "sharedReadBlocks": 0,
+                "tempWrittenBlocks": 0,
+                "actualTotalTimeMs": 6.907
+              }
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "naiveSinceVsCursor": {
+    "naiveSince": {
+      "0": [
+        20000,
+        19999,
+        19998,
+        19997,
+        19996,
+        19995,
+        19994,
+        19993,
+        19992,
+        19991
+      ],
+      "10": [
+        9,
+        8,
+        7,
+        6,
+        5,
+        4,
+        3,
+        2,
+        1
+      ],
+      "20": [
+        19,
+        18,
+        17,
+        16,
+        15,
+        14,
+        13,
+        12,
+        11,
+        10
+      ]
+    },
+    "cursorPages": {
+      "page0": [
+        20000,
+        19999,
+        19998,
+        19997,
+        19996,
+        19995,
+        19994,
+        19993,
+        19992,
+        19991
+      ],
+      "page1": [
+        19990,
+        19989,
+        19988,
+        19987,
+        19986,
+        19985,
+        19984,
+        19983,
+        19982,
+        19981
+      ],
+      "page2": [
+        19980,
+        19979,
+        19978,
+        19977,
+        19976,
+        19975,
+        19974,
+        19973,
+        19972,
+        19971
+      ]
+    }
+  },
+  "hwmWalkWithConcurrentWrites": {
+    "hwm": 20000,
+    "expectedCount": 20000,
+    "walkedCount": 20000,
+    "distinctCount": 20000,
+    "pagesFetched": 100,
+    "exactOrderAndSetMatch": true,
+    "leakedAboveHwm": [],
+    "concurrentWritesSent": 25,
+    "concurrentWritesPersisted": 25,
+    "allWritesAboveHwm": true
+  },
+  "concurrentBurst": {
+    "sent": 10,
+    "statuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "distinctReturnedIds": 10,
+    "sqlCount": 10
+  }
+}

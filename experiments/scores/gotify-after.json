@@ -1,0 +1,281 @@
+{
+  "engineTree": "babc38d678b4693111aa56c7144fe400fe18e2fb",
+  "target": "f9b1bc6572545ab1aaec99c5d928d7708711233b",
+  "packetBytes": 699,
+  "status": "FAIL",
+  "runId": "f9b1bc6-20261226T055830Z",
+  "pgVersion": "16.16",
+  "scaleRows": 64002,
+  "durationMs": 277446,
+  "summary": {
+    "bugs": 1,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [
+    {
+      "id": "high_filter_rejection_e700738d",
+      "flow_id": "messages_app_dual_limit",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    }
+  ],
+  "metrics": [
+    {
+      "p50Ms": 45.44,
+      "p95Ms": 54.77,
+      "p99Ms": 54.77,
+      "queries": 2,
+      "sharedBlocks": 2229,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 22.79,
+      "p95Ms": 24.7,
+      "p99Ms": 24.7,
+      "queries": 3,
+      "sharedBlocks": 1709,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.999
+    },
+    {
+      "p50Ms": 44.09,
+      "p95Ms": 44.09,
+      "p99Ms": 44.09,
+      "queries": 2,
+      "sharedBlocks": 434,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 8.09,
+      "p95Ms": 8.09,
+      "p99Ms": 8.09,
+      "queries": 2,
+      "sharedBlocks": 5,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 13.03,
+      "p95Ms": 13.03,
+      "p99Ms": 13.03,
+      "queries": 2,
+      "sharedBlocks": 2,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 263.73,
+      "p95Ms": 272.3,
+      "p99Ms": 272.3,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 10103,
+      "repeated": [
+        {
+          "operation": "UPDATE",
+          "relation": "applications",
+          "calls": 2001
+        },
+        {
+          "operation": "SELECT",
+          "relation": "plugin_confs",
+          "calls": 2001
+        },
+        {
+          "operation": "SELECT",
+          "relation": "applications",
+          "calls": 2000
+        }
+      ]
+    },
+    {
+      "flow": "messages_all_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        2,
+        2
+      ],
+      "slope": 0.0,
+      "plans": 2
+    },
+    {
+      "flow": "messages_app_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        3,
+        3
+      ],
+      "slope": 0.0,
+      "plans": 3
+    },
+    {
+      "flow": "messages_cursor",
+      "step": "history",
+      "mode": "pagination",
+      "pageLengths": [
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200,
+        200
+      ],
+      "distinctIds": 20000,
+      "duplicateIds": 0,
+      "positionParam": "since",
+      "uniqueIds": true
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 10103,
+      "repeated": [
+        {
+          "operation": "UPDATE",
+          "relation": "applications",
+          "calls": 2001
+        },
+        {
+          "operation": "SELECT",
+          "relation": "plugin_confs",
+          "calls": 2001
+        },
+        {
+          "operation": "SELECT",
+          "relation": "applications",
+          "calls": 2000
+        }
+      ]
+    }
+  ]
+}

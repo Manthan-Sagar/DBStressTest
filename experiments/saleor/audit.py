@@ -2,6 +2,7 @@
 
 Run AFTER engine freeze (not during fixture preparation).
 """
+
 import json
 from pathlib import Path
 import re
@@ -16,17 +17,16 @@ from dbcheck.config.schema import DbcheckConfig
 from dbcheck.runtime.app_runner import start_app
 from dbcheck.runtime.docker_pg import build_dsn, ensure_postgres
 from dbcheck.runtime.template_db import (
-    apply_migrations,
     create_managed_db,
     drop_managed_db,
-    freeze_template,
 )
-from dbcheck.seed.custom import run_custom_seed
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from target import stop_server  # noqa: E402
+from smoke import smoke  # noqa: E402
 APP = HERE.parents[2] / "dbcheck-saleor"
 NAME = "dbcheck_tmp_saleor_audit"
-TPL_EMPTY = "dbcheck_tpl_empty"
 TPL_SCALE = "dbcheck_tpl_scale"
 
 PRODUCTS_NESTED_QUERY = """query ProductsWithVariants($channel: String!, $first: Int!, $after: String) {
@@ -63,7 +63,7 @@ PRODUCTS_CONTROL_QUERY = """query ProductsFlat($channel: String!, $first: Int!, 
 }"""
 
 VARIANTS_QUERY = """query ProductVariantList($channel: String!, $first: Int!, $after: String) {
-  productVariants(channel: $channel, first: $first, after: $after) {
+  productVariants(channel: $channel, first: $first, after: $after, sortBy: { field: ID, direction: ASC }) {
     totalCount
     pageInfo { hasNextPage endCursor }
     edges {
@@ -80,51 +80,14 @@ VARIANTS_QUERY = """query ProductVariantList($channel: String!, $first: Int!, $a
 }"""
 
 
-def ensure_scale_template(pg_cfg, cfg: DbcheckConfig) -> int:
+def ensure_scale_template(pg_cfg, cfg: DbcheckConfig) -> None:
     with psycopg.connect(build_dsn(pg_cfg, "postgres"), autocommit=True) as conn:
         exists = conn.execute(
-            "SELECT 1 FROM pg_database WHERE datname = %s", (TPL_SCALE,)
+            "SELECT 1 FROM pg_database WHERE datname = %s AND datistemplate AND NOT datallowconn",
+            (TPL_SCALE,),
         ).fetchone()
-    if exists and "--reseed" not in sys.argv:
-        with psycopg.connect(build_dsn(pg_cfg, "postgres"), autocommit=True) as conn:
-            conn.execute(f"ALTER DATABASE {TPL_SCALE} WITH IS_TEMPLATE false ALLOW_CONNECTIONS true")
-        try:
-            with psycopg.connect(build_dsn(pg_cfg, TPL_SCALE), autocommit=True) as db:
-                return int(db.execute("SELECT COUNT(*) FROM product_product").fetchone()[0])
-        finally:
-            freeze_template(pg_cfg, TPL_SCALE)
-
-    drop_managed_db(pg_cfg, TPL_EMPTY)
-    create_managed_db(pg_cfg, TPL_EMPTY, role="tpl_empty")
-    apply_migrations(
-        pg_cfg,
-        TPL_EMPTY,
-        APP,
-        sql_dir=cfg.migrations.sql_dir,
-        command=cfg.migrations.command,
-        timeout_ms=cfg.migrations.timeout_ms,
-    )
-    freeze_template(pg_cfg, TPL_EMPTY)
-
-    drop_managed_db(pg_cfg, TPL_SCALE)
-    create_managed_db(pg_cfg, TPL_SCALE, role="tpl_scale", template=TPL_EMPTY)
-    run_custom_seed(
-        pg_cfg,
-        TPL_SCALE,
-        APP,
-        cfg.seed.custom_seed_command,
-        "scale",
-        cfg.seed.scale_rows_per_root_table,
-        cfg.seed.prng_seed,
-    )
-    freeze_template(pg_cfg, TPL_SCALE)
-    with psycopg.connect(build_dsn(pg_cfg, "postgres"), autocommit=True) as conn:
-        conn.execute(f"ALTER DATABASE {TPL_SCALE} WITH IS_TEMPLATE false ALLOW_CONNECTIONS true")
-    try:
-        with psycopg.connect(build_dsn(pg_cfg, TPL_SCALE), autocommit=True) as db:
-            return int(db.execute("SELECT COUNT(*) FROM product_product").fetchone()[0])
-    finally:
-        freeze_template(pg_cfg, TPL_SCALE)
+    if not exists or "--reseed" in sys.argv:
+        smoke(cfg)
 
 
 def _trace_graphql(
@@ -144,14 +107,18 @@ def _trace_graphql(
     if payload.get("errors"):
         raise RuntimeError(f"GraphQL errors: {payload['errors']}")
 
-    raw = subprocess.run(
-        ["docker", "logs", "--tail", "5000", container],
-        check=True,
-        capture_output=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    combined = raw.stdout + "\n" + raw.stderr
+    combined = ""
+    for tail in ("5000", "150000"):
+        raw = subprocess.run(
+            ["docker", "logs", "--tail", tail, container],
+            check=True,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        combined = raw.stdout + "\n" + raw.stderr
+        if token + "start" in combined and token + "end" in combined:
+            break
     assert token + "start" in combined and token + "end" in combined
     segment = combined.split(token + "start")[-1].split(token + "end")[0]
     sql_verbs = re.findall(
@@ -160,6 +127,8 @@ def _trace_graphql(
         re.I,
     )
     temp_files = [int(n) for n in re.findall(r"temporary file:.*?size (\d+)", segment)]
+    if not sql_verbs:
+        raise RuntimeError("No SQL captured for the GraphQL request")
     data_root = next(iter(payload["data"].values()))
     return {
         "returned": len(data_root["edges"]),
@@ -224,8 +193,12 @@ def _audit_cursor_continuity(
 
 
 def main() -> int:
-    cfg = DbcheckConfig.model_validate_json((APP / "dbcheck.config.json").read_text(encoding="utf-8"))
+    cfg = DbcheckConfig.model_validate_json(
+        (APP / "dbcheck.config.json").read_text(encoding="utf-8")
+    )
     pg, pg_version = ensure_postgres(cfg.postgres)
+    if pg.host != "127.0.0.1" or pg.container_name != "dbcheck-saleor-pg16":
+        raise RuntimeError("Expected the dedicated local Saleor database")
     ensure_scale_template(pg, cfg)
 
     drop_managed_db(pg, NAME)
@@ -236,13 +209,17 @@ def main() -> int:
                 "log_statement='all'",
                 "log_temp_files=0",
                 "log_parameter_max_length=0",
-                "auto_explain.log_min_duration='0ms'",
+                "auto_explain.log_min_duration='-1'",
             ):
                 observer.execute(f"ALTER DATABASE {NAME} SET {setting}")
 
-            with start_app(cfg.app, pg, NAME, APP) as server, psycopg.connect(
-                build_dsn(pg, NAME), autocommit=True
-            ) as db, httpx.Client(base_url=server.base_url, timeout=30, trust_env=False) as client:
+            with (
+                start_app(cfg.app, pg, NAME, APP) as server,
+                psycopg.connect(build_dsn(pg, NAME), autocommit=True) as db,
+                httpx.Client(
+                    base_url=server.base_url, timeout=30, trust_env=False
+                ) as client,
+            ):
                 health = client.get("/health/")
                 health.raise_for_status()
 
@@ -255,14 +232,17 @@ def main() -> int:
                 expected_skus = [
                     r[0]
                     for r in db.execute(
-                        "SELECT sku FROM product_productvariant ORDER BY sort_order ASC, sku ASC"
+                        "SELECT sku FROM product_productvariant ORDER BY id ASC"
                     ).fetchall()
                 ]
 
                 # Warm up schema and DB connection.
                 client.post(
                     "/graphql/",
-                    json={"query": PRODUCTS_CONTROL_QUERY, "variables": {"channel": "default-channel", "first": 5}},
+                    json={
+                        "query": PRODUCTS_CONTROL_QUERY,
+                        "variables": {"channel": "default-channel", "first": 5},
+                    },
                 ).raise_for_status()
 
                 growth = {
@@ -333,11 +313,13 @@ def main() -> int:
                     "cursorContinuity": cursors,
                 }
 
-        (HERE / "observations.json").write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
+        (HERE / "observations.json").write_text(
+            json.dumps(result, indent=2) + "\n", encoding="utf-8"
+        )
         print(json.dumps(result, indent=2))
         return 0
     finally:
-        subprocess.run(["docker", "rm", "-f", "dbcheck-saleor-app"], capture_output=True, check=False)
+        stop_server()
         drop_managed_db(pg, NAME)
 
 

@@ -15,6 +15,7 @@ import psycopg
 from dbcheck.config.schema import DbcheckConfig
 from dbcheck.runtime.app_runner import start_app
 from dbcheck.runtime.docker_pg import build_dsn, ensure_postgres
+from dbcheck.runtime.safety import SafetyError, has_marker_sync
 from dbcheck.runtime.template_db import (
     apply_migrations,
     create_managed_db,
@@ -36,12 +37,15 @@ import target  # noqa: E402
 def ensure_scale_template(pg_cfg, cfg: DbcheckConfig) -> int:
     with psycopg.connect(build_dsn(pg_cfg, "postgres"), autocommit=True) as conn:
         exists = conn.execute(
-            "SELECT 1 FROM pg_database WHERE datname = %s", (TPL_SCALE,)
+            "SELECT 1 FROM pg_database WHERE datname = %s AND datistemplate AND NOT datallowconn",
+            (TPL_SCALE,),
         ).fetchone()
     if exists and "--reseed" not in sys.argv:
         with psycopg.connect(build_dsn(pg_cfg, "postgres"), autocommit=True) as conn:
             conn.execute(f"ALTER DATABASE {TPL_SCALE} WITH IS_TEMPLATE false ALLOW_CONNECTIONS true")
         try:
+            if not has_marker_sync(lambda d: build_dsn(pg_cfg, d), TPL_SCALE):
+                raise SafetyError(f"Refusing to alter unmarked template database {TPL_SCALE}")
             with psycopg.connect(build_dsn(pg_cfg, TPL_SCALE), autocommit=True) as db:
                 return int(db.execute("SELECT COUNT(*) FROM card").fetchone()[0])
         finally:
@@ -88,14 +92,18 @@ def _trace_get(client: httpx.Client, observer: psycopg.Connection, container: st
     payload = resp.json()
     observer.execute(f"DO $$ BEGIN RAISE LOG '{token}end'; END $$")
 
-    raw = subprocess.run(
-        ["docker", "logs", "--tail", "4000", container],
-        check=True,
-        capture_output=True,
-        encoding="utf-8",
-        errors="replace",
-    )
-    combined = raw.stdout + "\n" + raw.stderr
+    combined = ""
+    for tail in ("4000", "150000"):
+        raw = subprocess.run(
+            ["docker", "logs", "--tail", tail, container],
+            check=True,
+            capture_output=True,
+            encoding="utf-8",
+            errors="replace",
+        )
+        combined = raw.stdout + "\n" + raw.stderr
+        if token + "start" in combined and token + "end" in combined:
+            break
     assert token + "start" in combined and token + "end" in combined
     segment = combined.split(token + "start")[-1].split(token + "end")[0]
     verbs = re.findall(
@@ -103,6 +111,8 @@ def _trace_get(client: httpx.Client, observer: psycopg.Connection, container: st
         segment,
         re.I,
     )
+    if not verbs:
+        raise RuntimeError(f"No SQL captured for {path}")
     temp_files = [int(n) for n in re.findall(r"temporary file:.*?size (\d+)", segment)]
     cards = payload.get("included", {}).get("cards", [])
     return {
@@ -147,6 +157,7 @@ def main() -> int:
     pg, pg_version = ensure_postgres(cfg.postgres)
     ensure_scale_template(pg, cfg)
 
+    drop_managed_db(pg, NAME)
     create_managed_db(pg, NAME, template=TPL_SCALE)
     try:
         with psycopg.connect(build_dsn(pg), autocommit=True) as observer:

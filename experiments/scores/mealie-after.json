@@ -1,0 +1,314 @@
+{
+  "engineTree": "5506b7df12890ed921db66b0edd1d37ad03f2787",
+  "target": "43922816a2b8a06c232a7c290e3f9bf58caa831b",
+  "packetBytes": 5129,
+  "status": "FAIL",
+  "runId": "4392281-20261226T053617Z",
+  "pgVersion": "16.16",
+  "scaleRows": 62390,
+  "durationMs": 188581,
+  "summary": {
+    "bugs": 7,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [
+    {
+      "id": "seq_scan_missing_index_2548742e",
+      "flow_id": "recipes_default",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    },
+    {
+      "id": "seq_scan_missing_index_78513525",
+      "flow_id": "recipes_name_asc",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    },
+    {
+      "id": "seq_scan_missing_index_5e76b74b",
+      "flow_id": "recipes_search_garlic",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    },
+    {
+      "id": "seq_scan_missing_index_1cd4cb24",
+      "flow_id": "recipes_search_garlic",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    },
+    {
+      "id": "seq_scan_missing_index_98adaf1a",
+      "flow_id": "recipes_tag_filter",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    },
+    {
+      "id": "seq_scan_missing_index_2edcf755",
+      "flow_id": "recipes_food_filter",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    },
+    {
+      "id": "n_plus_one_062b18a7",
+      "flow_id": "recipes_suggestions_relaxed",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    }
+  ],
+  "metrics": [
+    {
+      "p50Ms": 155.25,
+      "p95Ms": 157.59,
+      "p99Ms": 157.59,
+      "queries": 17,
+      "sharedBlocks": 380,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.975
+    },
+    {
+      "p50Ms": 158.24,
+      "p95Ms": 171.52,
+      "p99Ms": 171.52,
+      "queries": 17,
+      "sharedBlocks": 511,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.975
+    },
+    {
+      "p50Ms": 1306.24,
+      "p95Ms": 1307.21,
+      "p99Ms": 1307.21,
+      "queries": 20,
+      "sharedBlocks": 2234,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.992
+    },
+    {
+      "p50Ms": 267.26,
+      "p95Ms": 273.83,
+      "p99Ms": 273.83,
+      "queries": 18,
+      "sharedBlocks": 756,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.992
+    },
+    {
+      "p50Ms": 183.29,
+      "p95Ms": 194.83,
+      "p99Ms": 194.83,
+      "queries": 17,
+      "sharedBlocks": 914,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.975
+    },
+    {
+      "p50Ms": 298.22,
+      "p95Ms": 361.45,
+      "p99Ms": 361.45,
+      "queries": 13,
+      "sharedBlocks": 5361,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 129.97,
+      "p95Ms": 206.79,
+      "p99Ms": 206.79,
+      "queries": 16,
+      "sharedBlocks": 6413,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 9329.64,
+      "p95Ms": 12472.13,
+      "p99Ms": 12472.13,
+      "queries": 619,
+      "sharedBlocks": 2859,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "flow": "recipes_default",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        17,
+        17
+      ],
+      "slope": 0.0,
+      "plans": 13
+    },
+    {
+      "flow": "recipes_name_asc",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        17,
+        17
+      ],
+      "slope": 0.0,
+      "plans": 13
+    },
+    {
+      "flow": "recipes_search_garlic",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        20,
+        20
+      ],
+      "slope": 0.0,
+      "plans": 15
+    },
+    {
+      "flow": "recipes_tag_filter",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        18,
+        18
+      ],
+      "slope": 0.0,
+      "plans": 14
+    },
+    {
+      "flow": "recipes_food_filter",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        17,
+        17
+      ],
+      "slope": 0.0,
+      "plans": 13
+    },
+    {
+      "flow": "organizers_tags",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        13,
+        13
+      ],
+      "slope": 0.0,
+      "plans": 9
+    },
+    {
+      "flow": "foods_list",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        16,
+        16
+      ],
+      "slope": 0.0,
+      "plans": 12
+    },
+    {
+      "flow": "recipes_suggestions",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        14,
+        14
+      ],
+      "inconclusive": "list: inconclusive dual_limit: requested 5/50, received 0/0. Check limitParam, resultsPath and fixture size."
+    },
+    {
+      "flow": "recipes_suggestions_relaxed",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        180,
+        619
+      ],
+      "slope": 9.756,
+      "plans": 0
+    }
+  ]
+}

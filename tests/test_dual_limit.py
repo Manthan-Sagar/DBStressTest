@@ -47,3 +47,33 @@ def test_inconclusive_growth_never_reports_pass(tmp_path):
     packet = build_compact_packet(report, tmp_path / "demo.json")
     assert packet["status"] == "INCONCLUSIVE"
     assert packet["inconclusive"][0]["flow"] == "recipes"
+
+
+@pytest.mark.asyncio
+async def test_empty_probe_preserves_other_probes_without_reusing_counts(monkeypatch):
+    from dbcheck.config.schema import FlowSpec, PostgresConfig, ThresholdsConfig
+    from dbcheck.suites import s2_scale_explain as s2
+    transport = httpx.MockTransport(lambda r: response(0 if "empty" in r.url.path else int(r.url.params["limit"])))
+    monkeypatch.setattr(s2, "async_local_client", lambda **kw: httpx.AsyncClient(transport=transport, **kw))
+    monkeypatch.setattr(s2, "snapshot_pg_stat_statements", lambda _: {})
+    flows = [FlowSpec(id=k, steps=[probe().model_copy(update={"path": "/" + k})])
+             for k in ("empty", "full", "empty_again")]
+    probes = []
+    await s2.run_s2_scale_explain("http://test", "", PostgresConfig(mode="existing"), "",
+                                  flows, ThresholdsConfig(), [], probes=probes)
+    assert probes[1]["returned"] == [5, 50]
+    for p in (probes[0], probes[2]):
+        assert "received 0/0" in p["inconclusive"] and "returned" not in p
+
+
+def test_truncated_log_gets_one_bounded_retry(monkeypatch):
+    from dbcheck.runtime import docker_pg as pg
+    calls = []
+
+    def read(name, start, end, tail):
+        calls.append(tail)
+        return "" if tail == 5000 else 'plan: {"Plan": {"Node Type": "Limit"}}'
+    monkeypatch.setattr(pg, "log_segment", read)
+    plan, = pg.read_logs_between_markers("local", "start", "end")
+    assert calls == [5000, 150000]
+    assert plan["Plan"]["Node Type"] == "Limit"

@@ -179,8 +179,7 @@ async def run_s2_scale_explain(
                         if probes is None:
                             raise
                         probes.append({"flow": flow.id, "step": step.id, "mode": "dual_limit",
-                                       "requested": [small_n, large_n], "returned": [low, high],
-                                       "queries": [q_small, q_large],
+                                       "requested": [small_n, large_n], "queries": [q_small, q_large],
                                        "inconclusive": str(exc)})
                         continue
 

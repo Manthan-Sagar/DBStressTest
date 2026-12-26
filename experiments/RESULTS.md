@@ -27,3 +27,20 @@ Run `61f750b-20261226T050559Z` found both writers but also suggested a missing i
 The independent database log also explains the original filtering warning. One reverse index scan rejected 4,000 rows to return 50. This is a plan observation. No production performance impact was measured. All five query probes recorded 10 PostgreSQL calls per request at both limits, including transaction and planning statements.
 
 The review used the same release binary, sample configuration and permissions file under a private fixture directory on port 55460. [prepare.py](listmonk/prepare.py) now produces the corrected flows by default. Pass `--baseline` for the old page sequence.
+
+## 2. Mealie 3.33.0
+
+**The detector gave an empty test a clean slope.** I ran an isolated copy of the application package on port 55461. The first fixture used the wrong UUID version. A subsequent token identified a different synthetic user than the database row. Both failures were excluded. After aligning UUIDs and the test credential, I ran eight list probes on the application and counted SELECT and WITH calls in a separate PostgreSQL clone.
+
+| Request | Rows at limits 5 and 50 | SELECT or WITH calls | All calls reported by dbcheck |
+|---|---|---|---|
+| Recipes, name sort, food filter (each) | 5 and 50 | 13 and 13 | 17 and 17 |
+| Garlic search | 5 and 50 | 14 and 14 | 20 and 20 |
+| Tag filter | 5 and 50 | 14 and 14 | 18 and 18 |
+| Tags | 5 and 50 | 9 and 9 | 13 and 13 |
+| Foods | 5 and 50 | 12 and 12 | 16 and 16 |
+| Suggestions with only garlic | 0 and 0 | 10 and 10 | 14 and 14 |
+
+[Independent counts](scores/mealie-sql.json) agree with the [original score](scores/mealie-before.json) on flat query growth for the seven populated checks. The counters differ because dbcheck counts additional PostgreSQL statements. For suggestions, no growth estimate was possible. Commit `e11e724` uses returned row counts for the denominator, archives both sample sizes, and reports an inconclusive check when the comparison is invalid. A run with only inconclusive checks exits 2. A run with findings exits 1 and lists any incomplete checks.
+
+The original 17 plan findings included three warnings for a 120-row tags table, even though the scan floor was 5,000 rows. Commit `e01e817` applies that floor to sequential scans even when they discard most rows. The most expensive observed filter was the garlic search, which discarded 23,800 of 24,000 ingredient rows in a sequential scan. Repeat appearances of the same query in other flows are not separate application bugs.

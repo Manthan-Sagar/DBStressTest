@@ -241,6 +241,10 @@ def read_logs_between_markers(
 ) -> list[dict[str, Any]]:
     """Extract auto_explain JSON plan documents logged between two markers."""
     segment = log_segment(container_name, start_marker, end_marker, tail)
+    if not segment and tail == 5000:
+        # A single N+1 request can emit tens of thousands of auto_explain lines.
+        # Bound the retry, and still require both unique markers.
+        segment = log_segment(container_name, start_marker, end_marker, 150_000)
     plans: list[dict[str, Any]] = []
     # Postgres emits: `LOG:  duration: 1.234 ms  plan:\n\t{ ... }\n`
     decoder = json.JSONDecoder()

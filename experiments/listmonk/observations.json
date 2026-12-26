@@ -1,0 +1,1844 @@
+{
+  "release": {
+    "repo": "https://github.com/knadh/listmonk",
+    "tag": "v6.2.0",
+    "commit": "ef0a75872463f10a4848af6c547d1c057405453a",
+    "tagObject": "cfc9df58b134cfd04c69a17770bfaf3c9ffd0be2",
+    "binaryAsset": "listmonk_6.2.0_windows_amd64.tar.gz",
+    "binarySha256": "4c05f28d267d4e9cfb85e1ab9ba32cde50954ac5715472721a5325cd0a39880e",
+    "versionOutput": "v6.2.0 (ef0a7587 2026-06-26T10:21:29Z, windows/amd64)"
+  },
+  "cliBlockers": {
+    "init": {
+      "command": "python -m dbcheck.cli init --repo ../dbcheck-listmonk",
+      "exitCode": 1,
+      "error": "KeyError: 'mat_dashboard_charts'",
+      "location": "dbcheck/cli.py:169 -> dbcheck/introspect/pg_catalog.py:310"
+    },
+    "run": {
+      "command": "python -m dbcheck.cli run --repo ../dbcheck-listmonk --json",
+      "exitCode": 1,
+      "error": "KeyError: 'mat_dashboard_charts'",
+      "location": "dbcheck/cli.py:385 -> dbcheck/cli.py:210 -> dbcheck/cli.py:94 -> dbcheck/introspect/pg_catalog.py:310"
+    }
+  },
+  "directS2": {
+    "pgVersion": "16.16",
+    "port": 55435,
+    "containerName": "dbcheck-listmonk-pg16",
+    "scaleRows": 16087,
+    "results": [
+      {
+        "flowId": "all_dual_limit",
+        "mode": "dual_limit",
+        "endpoint": "GET /api/subscribers",
+        "calledCount": 2,
+        "calledPaths": [
+          "/api/subscribers?per_page=5",
+          "/api/subscribers?per_page=50"
+        ],
+        "error": null,
+        "findings": [],
+        "metrics": {
+          "GET /api/subscribers": {
+            "p50Ms": 373.28,
+            "p95Ms": 408.72,
+            "p99Ms": 408.72,
+            "queries": 10,
+            "sharedBlocks": 249,
+            "tempWrittenBlocks": 0,
+            "topPlanNode": "Seq Scan",
+            "rowsRemovedRatio": null
+          }
+        }
+      },
+      {
+        "flowId": "solo_dual_limit",
+        "mode": "dual_limit",
+        "endpoint": "GET /api/subscribers?list_id=5",
+        "calledCount": 2,
+        "calledPaths": [
+          "/api/subscribers?list_id=5&per_page=5",
+          "/api/subscribers?list_id=5&per_page=50"
+        ],
+        "error": null,
+        "findings": [
+          {
+            "id": "high_filter_rejection_23b5f45b",
+            "finding_class": "high_filter_rejection",
+            "suite": "s2_scale_explain",
+            "severity": "medium",
+            "endpoint": "GET /api/subscribers?list_id=5",
+            "trigger": "GET /api/subscribers?list_id=5&per_page=50",
+            "invariant": null,
+            "evidence": "Index Scan on subscriber_lists: actual_rows=50.0, rows_removed=4000.0 (ratio=0.988), shared_blocks=2046, time=1.061ms",
+            "hot_sql": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND subscriber_lists.subsc",
+            "plan_node": {
+              "node_type": "Index Scan",
+              "relation_name": "subscriber_lists",
+              "actual_rows": 50.0,
+              "rows_removed_by_filter": 4000.0,
+              "rows_removed_ratio": 0.988,
+              "shared_hit_blocks": 2046,
+              "shared_read_blocks": 0,
+              "temp_read_blocks": 0,
+              "temp_written_blocks": 0,
+              "actual_total_time_ms": 1.061,
+              "own_temp_read_blocks": 0,
+              "own_temp_written_blocks": 0,
+              "filter_expr": "(list_id = ANY ('{5}'::integer[]))",
+              "index_cond": null,
+              "reasons": [
+                "high_rows_removed_ratio"
+              ],
+              "query_text": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND subscriber_lists.subscriber_id = subscribers.id AND ($2 = '' OR subscriber_lists.status = $2::subscription_status) ) WHERE (CARDINALITY($1) = 0 OR subscriber_lists.list_id = ANY($1::INT[])) AND (CASE WHEN $3 != '' THEN name ~* $3 OR email ~* $3 ELSE TRUE END) AND TRUE ORDER BY subscribers.id desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            },
+            "repro_confirm": null,
+            "status": "CONFIRMED",
+            "minimal_concurrency": null,
+            "flow_id": "solo_dual_limit",
+            "metrics": {}
+          }
+        ],
+        "metrics": {
+          "GET /api/subscribers?list_id=5": {
+            "p50Ms": 207.55,
+            "p95Ms": 360.07,
+            "p99Ms": 360.07,
+            "queries": 10,
+            "sharedBlocks": 2577,
+            "tempWrittenBlocks": 0,
+            "topPlanNode": "Seq Scan",
+            "rowsRemovedRatio": 0.988
+          }
+        }
+      },
+      {
+        "flowId": "overlap_dual_limit",
+        "mode": "dual_limit",
+        "endpoint": "GET /api/subscribers?list_id=3&list_id=4",
+        "calledCount": 2,
+        "calledPaths": [
+          "/api/subscribers?list_id=3&list_id=4&per_page=5",
+          "/api/subscribers?list_id=3&list_id=4&per_page=50"
+        ],
+        "error": null,
+        "findings": [],
+        "metrics": {
+          "GET /api/subscribers?list_id=3&list_id=4": {
+            "p50Ms": 204.48,
+            "p95Ms": 310.72,
+            "p99Ms": 310.72,
+            "queries": 10,
+            "sharedBlocks": 397,
+            "tempWrittenBlocks": 0,
+            "topPlanNode": "Seq Scan",
+            "rowsRemovedRatio": 0.334
+          }
+        }
+      },
+      {
+        "flowId": "overlap_created_dual_limit",
+        "mode": "dual_limit",
+        "endpoint": "GET /api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc",
+        "calledCount": 2,
+        "calledPaths": [
+          "/api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc&per_page=5",
+          "/api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc&per_page=50"
+        ],
+        "error": null,
+        "findings": [],
+        "metrics": {
+          "GET /api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc": {
+            "p50Ms": 389.55,
+            "p95Ms": 421.59,
+            "p99Ms": 421.59,
+            "queries": 10,
+            "sharedBlocks": 357,
+            "tempWrittenBlocks": 0,
+            "topPlanNode": "Seq Scan",
+            "rowsRemovedRatio": 0.334
+          }
+        }
+      },
+      {
+        "flowId": "single_created_dual_limit",
+        "mode": "dual_limit",
+        "endpoint": "GET /api/subscribers?list_id=3&order_by=created_at&order=desc",
+        "calledCount": 2,
+        "calledPaths": [
+          "/api/subscribers?list_id=3&order_by=created_at&order=desc&per_page=5",
+          "/api/subscribers?list_id=3&order_by=created_at&order=desc&per_page=50"
+        ],
+        "error": null,
+        "findings": [],
+        "metrics": {
+          "GET /api/subscribers?list_id=3&order_by=created_at&order=desc": {
+            "p50Ms": 371.98,
+            "p95Ms": 481.3,
+            "p99Ms": 481.3,
+            "queries": 10,
+            "sharedBlocks": 376,
+            "tempWrittenBlocks": 0,
+            "topPlanNode": "Seq Scan",
+            "rowsRemovedRatio": 0.5
+          }
+        }
+      },
+      {
+        "flowId": "solo_pagination_offset_mismatch",
+        "mode": "pagination",
+        "endpoint": "GET /api/subscribers?list_id=5",
+        "calledCount": 3,
+        "calledPaths": [
+          "/api/subscribers?list_id=5&per_page=10&page=0",
+          "/api/subscribers?list_id=5&per_page=10&page=10",
+          "/api/subscribers?list_id=5&per_page=10&page=20"
+        ],
+        "error": null,
+        "findings": [],
+        "metrics": {}
+      },
+      {
+        "flowId": "overlap_pagination_offset_mismatch",
+        "mode": "pagination",
+        "endpoint": "GET /api/subscribers?list_id=3&list_id=4",
+        "calledCount": 3,
+        "calledPaths": [
+          "/api/subscribers?list_id=3&list_id=4&per_page=10&page=0",
+          "/api/subscribers?list_id=3&list_id=4&per_page=10&page=10",
+          "/api/subscribers?list_id=3&list_id=4&per_page=10&page=20"
+        ],
+        "error": null,
+        "findings": [],
+        "metrics": {}
+      },
+      {
+        "flowId": "overlap_created_pagination_offset_mismatch",
+        "mode": "pagination",
+        "endpoint": "GET /api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc",
+        "calledCount": 3,
+        "calledPaths": [
+          "/api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc&per_page=10&page=0",
+          "/api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc&per_page=10&page=10",
+          "/api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc&per_page=10&page=20"
+        ],
+        "error": null,
+        "findings": [],
+        "metrics": {}
+      },
+      {
+        "flowId": "single_created_pagination_offset_mismatch",
+        "mode": "pagination",
+        "endpoint": "GET /api/subscribers?list_id=3&order_by=created_at&order=desc",
+        "calledCount": 3,
+        "calledPaths": [
+          "/api/subscribers?list_id=3&order_by=created_at&order=desc&per_page=10&page=0",
+          "/api/subscribers?list_id=3&order_by=created_at&order=desc&per_page=10&page=10",
+          "/api/subscribers?list_id=3&order_by=created_at&order=desc&per_page=10&page=20"
+        ],
+        "error": null,
+        "findings": [],
+        "metrics": {}
+      }
+    ],
+    "appStartupLogTail": "2026/12/26 10:43:35.441665 main.go:106: v6.2.0 (ef0a7587 2026-06-26T10:21:29Z, windows/amd64)\n2026/12/26 10:43:35.458340 init.go:191: reading config: config.toml.sample\n2026/12/26 10:43:35.459591 init.go:331: connecting to db: 127.0.0.1:55435/dbcheck_tmp_s2_direct\n2026/12/26 10:43:43.613981 init.go:779: media upload provider: filesystem\n2026/12/26 10:43:43.837278 init.go:593: running in passive mode. won't process campaigns.\n\u21e8 http server started on 127.0.0.1:64487\n"
+  },
+  "audit": {
+    "pgVersion": "16.16",
+    "deliveryDisabled": {
+      "allSmtpDisabled": true,
+      "allMailboxesDisabled": true,
+      "checkUpdates": false,
+      "sendOptinConfirmation": false,
+      "bounceEnabled": false,
+      "bounceWebhooksEnabled": false,
+      "notifyEmails": [],
+      "messengers": []
+    },
+    "rowCounts": {
+      "subscribers": 10002,
+      "lists": 5,
+      "subscriber_lists": 6002
+    },
+    "routes": {
+      "all": {
+        "path": "/api/subscribers",
+        "sql": {
+          "distinctTotal": 10002,
+          "joinTotal": 10002,
+          "overlapExtras": 0,
+          "tiedNewestCreatedAt": 200
+        },
+        "traces": {
+          "5": {
+            "returned": 5,
+            "distinctInPage": 5,
+            "total": 10002,
+            "page": 1,
+            "perPage": 5,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY subscribers.id desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": []
+              }
+            ]
+          },
+          "50": {
+            "returned": 50,
+            "distinctInPage": 50,
+            "total": 10002,
+            "page": 1,
+            "perPage": 50,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY subscribers.id desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": []
+              }
+            ]
+          }
+        },
+        "truePageSweeps": {
+          "10": {
+            "perPage": 10,
+            "pagesFetched": 20,
+            "totalPositions": 200,
+            "distinctIds": 200,
+            "withinPageDupPagesCount": 0,
+            "withinPageDupSample": [],
+            "crossPageDupCount": 0,
+            "crossPagePairs": [],
+            "crossPageSampleIds": [],
+            "totals": [
+              10002
+            ],
+            "matchesDistinctTotal": true,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": true,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              10002,
+              10001,
+              10000,
+              9999,
+              9998,
+              9997,
+              9996,
+              9995,
+              9994,
+              9993
+            ]
+          },
+          "50": {
+            "perPage": 50,
+            "pagesFetched": 4,
+            "totalPositions": 200,
+            "distinctIds": 200,
+            "withinPageDupPagesCount": 0,
+            "withinPageDupSample": [],
+            "crossPageDupCount": 0,
+            "crossPagePairs": [],
+            "crossPageSampleIds": [],
+            "totals": [
+              10002
+            ],
+            "matchesDistinctTotal": true,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": true,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              10002,
+              10001,
+              10000,
+              9999,
+              9998,
+              9997,
+              9996,
+              9995,
+              9994,
+              9993,
+              9992,
+              9991
+            ]
+          }
+        },
+        "dbcheckOffsetAsPage_10_0_10_20": {
+          "perPage": 10,
+          "requestedPages": [
+            0,
+            10,
+            20
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 10
+            },
+            {
+              "requested": 10,
+              "returnedPage": 10,
+              "count": 10
+            },
+            {
+              "requested": 20,
+              "returnedPage": 20,
+              "count": 10
+            }
+          ],
+          "totalPositions": 30,
+          "distinctIds": 30,
+          "withinPageDupPages": [],
+          "crossPagePairs": [],
+          "crossPageDupCount": 0,
+          "crossPageSampleIds": [],
+          "totals": [
+            10002
+          ],
+          "firstPageIds": [
+            10002,
+            10001,
+            10000,
+            9999,
+            9998,
+            9997,
+            9996,
+            9995,
+            9994,
+            9993
+          ]
+        },
+        "dbcheckOffsetAsPage_1_0_1_2": {
+          "perPage": 1,
+          "requestedPages": [
+            0,
+            1,
+            2
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 1,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 2,
+              "returnedPage": 2,
+              "count": 1
+            }
+          ],
+          "totalPositions": 3,
+          "distinctIds": 2,
+          "withinPageDupPages": [],
+          "crossPagePairs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "crossPageDupCount": 1,
+          "crossPageSampleIds": [
+            10002
+          ],
+          "totals": [
+            10002
+          ],
+          "firstPageIds": [
+            10002
+          ]
+        },
+        "pastEnd": {
+          "resultsIsNull": true,
+          "returned": null,
+          "total": 10002
+        }
+      },
+      "solo": {
+        "path": "/api/subscribers?list_id=5",
+        "sql": {
+          "distinctTotal": 2000,
+          "joinTotal": 2000,
+          "overlapExtras": 0,
+          "tiedNewestCreatedAt": 200
+        },
+        "traces": {
+          "5": {
+            "returned": 5,
+            "distinctInPage": 5,
+            "total": 2000,
+            "page": 1,
+            "perPage": 5,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY subscribers.id desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": [
+                  {
+                    "nodeType": "Index Only Scan",
+                    "relation": "subscriber_lists",
+                    "actualRows": 5.0,
+                    "rowsRemoved": 4000.0,
+                    "ownTempWritten": 0
+                  }
+                ]
+              }
+            ]
+          },
+          "50": {
+            "returned": 50,
+            "distinctInPage": 50,
+            "total": 2000,
+            "page": 1,
+            "perPage": 50,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY subscribers.id desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": [
+                  {
+                    "nodeType": "Index Only Scan",
+                    "relation": "subscriber_lists",
+                    "actualRows": 50.0,
+                    "rowsRemoved": 4000.0,
+                    "ownTempWritten": 0
+                  }
+                ]
+              }
+            ]
+          }
+        },
+        "truePageSweeps": {
+          "10": {
+            "perPage": 10,
+            "pagesFetched": 20,
+            "totalPositions": 200,
+            "distinctIds": 200,
+            "withinPageDupPagesCount": 0,
+            "withinPageDupSample": [],
+            "crossPageDupCount": 0,
+            "crossPagePairs": [],
+            "crossPageSampleIds": [],
+            "totals": [
+              2000
+            ],
+            "matchesDistinctTotal": true,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": true,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              2002,
+              2001,
+              2000,
+              1999,
+              1998,
+              1997,
+              1996,
+              1995,
+              1994,
+              1993
+            ]
+          },
+          "50": {
+            "perPage": 50,
+            "pagesFetched": 4,
+            "totalPositions": 200,
+            "distinctIds": 200,
+            "withinPageDupPagesCount": 0,
+            "withinPageDupSample": [],
+            "crossPageDupCount": 0,
+            "crossPagePairs": [],
+            "crossPageSampleIds": [],
+            "totals": [
+              2000
+            ],
+            "matchesDistinctTotal": true,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": true,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              2002,
+              2001,
+              2000,
+              1999,
+              1998,
+              1997,
+              1996,
+              1995,
+              1994,
+              1993,
+              1992,
+              1991
+            ]
+          }
+        },
+        "dbcheckOffsetAsPage_10_0_10_20": {
+          "perPage": 10,
+          "requestedPages": [
+            0,
+            10,
+            20
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 10
+            },
+            {
+              "requested": 10,
+              "returnedPage": 10,
+              "count": 10
+            },
+            {
+              "requested": 20,
+              "returnedPage": 20,
+              "count": 10
+            }
+          ],
+          "totalPositions": 30,
+          "distinctIds": 30,
+          "withinPageDupPages": [],
+          "crossPagePairs": [],
+          "crossPageDupCount": 0,
+          "crossPageSampleIds": [],
+          "totals": [
+            2000
+          ],
+          "firstPageIds": [
+            2002,
+            2001,
+            2000,
+            1999,
+            1998,
+            1997,
+            1996,
+            1995,
+            1994,
+            1993
+          ]
+        },
+        "dbcheckOffsetAsPage_1_0_1_2": {
+          "perPage": 1,
+          "requestedPages": [
+            0,
+            1,
+            2
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 1,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 2,
+              "returnedPage": 2,
+              "count": 1
+            }
+          ],
+          "totalPositions": 3,
+          "distinctIds": 2,
+          "withinPageDupPages": [],
+          "crossPagePairs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "crossPageDupCount": 1,
+          "crossPageSampleIds": [
+            2002
+          ],
+          "totals": [
+            2000
+          ],
+          "firstPageIds": [
+            2002
+          ]
+        },
+        "pastEnd": {
+          "resultsIsNull": true,
+          "returned": null,
+          "total": 2000
+        }
+      },
+      "overlap": {
+        "path": "/api/subscribers?list_id=3&list_id=4",
+        "sql": {
+          "distinctTotal": 3000,
+          "joinTotal": 4000,
+          "overlapExtras": 1000,
+          "tiedNewestCreatedAt": 200
+        },
+        "traces": {
+          "5": {
+            "returned": 5,
+            "distinctInPage": 3,
+            "total": 4000,
+            "page": 1,
+            "perPage": 5,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY subscribers.id desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": [
+                  {
+                    "nodeType": "Seq Scan",
+                    "relation": "subscriber_lists",
+                    "actualRows": 4000.0,
+                    "rowsRemoved": 2002.0,
+                    "ownTempWritten": 0
+                  }
+                ]
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": []
+              }
+            ]
+          },
+          "50": {
+            "returned": 50,
+            "distinctInPage": 33,
+            "total": 4000,
+            "page": 1,
+            "perPage": 50,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY subscribers.id desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": [
+                  {
+                    "nodeType": "Seq Scan",
+                    "relation": "subscriber_lists",
+                    "actualRows": 4000.0,
+                    "rowsRemoved": 2002.0,
+                    "ownTempWritten": 0
+                  }
+                ]
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": []
+              }
+            ]
+          }
+        },
+        "truePageSweeps": {
+          "10": {
+            "perPage": 10,
+            "pagesFetched": 20,
+            "totalPositions": 200,
+            "distinctIds": 133,
+            "withinPageDupPagesCount": 20,
+            "withinPageDupSample": [
+              {
+                "page": 1,
+                "dupPositions": 3,
+                "sampleIds": [
+                  10002,
+                  10000,
+                  9998
+                ]
+              },
+              {
+                "page": 2,
+                "dupPositions": 3,
+                "sampleIds": [
+                  9994,
+                  9992,
+                  9990
+                ]
+              },
+              {
+                "page": 3,
+                "dupPositions": 3,
+                "sampleIds": [
+                  9988,
+                  9986,
+                  9984
+                ]
+              }
+            ],
+            "crossPageDupCount": 7,
+            "crossPagePairs": [
+              [
+                1,
+                2
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                13,
+                14
+              ],
+              [
+                16,
+                17
+              ],
+              [
+                19,
+                20
+              ]
+            ],
+            "crossPageSampleIds": [
+              9996,
+              9976,
+              9956,
+              9936,
+              9916,
+              9896,
+              9876
+            ],
+            "totals": [
+              4000
+            ],
+            "matchesDistinctTotal": false,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": false,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              10002,
+              10002,
+              10001,
+              10000,
+              10000,
+              9999,
+              9998,
+              9998,
+              9997,
+              9996
+            ]
+          },
+          "50": {
+            "perPage": 50,
+            "pagesFetched": 4,
+            "totalPositions": 200,
+            "distinctIds": 133,
+            "withinPageDupPagesCount": 4,
+            "withinPageDupSample": [
+              {
+                "page": 1,
+                "dupPositions": 17,
+                "sampleIds": [
+                  10002,
+                  10000,
+                  9998,
+                  9996,
+                  9994
+                ]
+              },
+              {
+                "page": 2,
+                "dupPositions": 16,
+                "sampleIds": [
+                  9968,
+                  9966,
+                  9964,
+                  9962,
+                  9960
+                ]
+              },
+              {
+                "page": 3,
+                "dupPositions": 16,
+                "sampleIds": [
+                  9934,
+                  9932,
+                  9930,
+                  9928,
+                  9926
+                ]
+              }
+            ],
+            "crossPageDupCount": 1,
+            "crossPagePairs": [
+              [
+                2,
+                3
+              ]
+            ],
+            "crossPageSampleIds": [
+              9936
+            ],
+            "totals": [
+              4000
+            ],
+            "matchesDistinctTotal": false,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": false,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              10002,
+              10002,
+              10001,
+              10000,
+              10000,
+              9999,
+              9998,
+              9998,
+              9997,
+              9996,
+              9996,
+              9995
+            ]
+          }
+        },
+        "dbcheckOffsetAsPage_10_0_10_20": {
+          "perPage": 10,
+          "requestedPages": [
+            0,
+            10,
+            20
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 10
+            },
+            {
+              "requested": 10,
+              "returnedPage": 10,
+              "count": 10
+            },
+            {
+              "requested": 20,
+              "returnedPage": 20,
+              "count": 10
+            }
+          ],
+          "totalPositions": 30,
+          "distinctIds": 21,
+          "withinPageDupPages": [
+            {
+              "page": 0,
+              "dupPositions": 3,
+              "sampleIds": [
+                10002,
+                10000,
+                9998
+              ]
+            },
+            {
+              "page": 10,
+              "dupPositions": 3,
+              "sampleIds": [
+                9942,
+                9940,
+                9938
+              ]
+            },
+            {
+              "page": 20,
+              "dupPositions": 3,
+              "sampleIds": [
+                9874,
+                9872,
+                9870
+              ]
+            }
+          ],
+          "crossPagePairs": [],
+          "crossPageDupCount": 0,
+          "crossPageSampleIds": [],
+          "totals": [
+            4000
+          ],
+          "firstPageIds": [
+            10002,
+            10002,
+            10001,
+            10000,
+            10000,
+            9999,
+            9998,
+            9998,
+            9997,
+            9996
+          ]
+        },
+        "dbcheckOffsetAsPage_1_0_1_2": {
+          "perPage": 1,
+          "requestedPages": [
+            0,
+            1,
+            2
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 1,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 2,
+              "returnedPage": 2,
+              "count": 1
+            }
+          ],
+          "totalPositions": 3,
+          "distinctIds": 1,
+          "withinPageDupPages": [],
+          "crossPagePairs": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "crossPageDupCount": 1,
+          "crossPageSampleIds": [
+            10002
+          ],
+          "totals": [
+            4000
+          ],
+          "firstPageIds": [
+            10002
+          ]
+        },
+        "pastEnd": {
+          "resultsIsNull": true,
+          "returned": null,
+          "total": 4000
+        }
+      },
+      "overlap_created": {
+        "path": "/api/subscribers?list_id=3&list_id=4&order_by=created_at&order=desc",
+        "sql": {
+          "distinctTotal": 3000,
+          "joinTotal": 4000,
+          "overlapExtras": 1000,
+          "tiedNewestCreatedAt": 200
+        },
+        "traces": {
+          "5": {
+            "returned": 5,
+            "distinctInPage": 3,
+            "total": 4000,
+            "page": 1,
+            "perPage": 5,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY created_at desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": [
+                  {
+                    "nodeType": "Seq Scan",
+                    "relation": "subscriber_lists",
+                    "actualRows": 4000.0,
+                    "rowsRemoved": 2002.0,
+                    "ownTempWritten": 0
+                  }
+                ]
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": []
+              }
+            ]
+          },
+          "50": {
+            "returned": 50,
+            "distinctInPage": 33,
+            "total": 4000,
+            "page": 1,
+            "perPage": 50,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY created_at desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": [
+                  {
+                    "nodeType": "Seq Scan",
+                    "relation": "subscriber_lists",
+                    "actualRows": 4000.0,
+                    "rowsRemoved": 2002.0,
+                    "ownTempWritten": 0
+                  }
+                ]
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": []
+              }
+            ]
+          }
+        },
+        "truePageSweeps": {
+          "10": {
+            "perPage": 10,
+            "pagesFetched": 20,
+            "totalPositions": 200,
+            "distinctIds": 133,
+            "withinPageDupPagesCount": 20,
+            "withinPageDupSample": [
+              {
+                "page": 1,
+                "dupPositions": 3,
+                "sampleIds": [
+                  10002,
+                  10000,
+                  9998
+                ]
+              },
+              {
+                "page": 2,
+                "dupPositions": 3,
+                "sampleIds": [
+                  9994,
+                  9992,
+                  9990
+                ]
+              },
+              {
+                "page": 3,
+                "dupPositions": 3,
+                "sampleIds": [
+                  9988,
+                  9986,
+                  9984
+                ]
+              }
+            ],
+            "crossPageDupCount": 7,
+            "crossPagePairs": [
+              [
+                1,
+                2
+              ],
+              [
+                4,
+                5
+              ],
+              [
+                7,
+                8
+              ],
+              [
+                10,
+                11
+              ],
+              [
+                13,
+                14
+              ],
+              [
+                16,
+                17
+              ],
+              [
+                19,
+                20
+              ]
+            ],
+            "crossPageSampleIds": [
+              9996,
+              9976,
+              9956,
+              9936,
+              9810,
+              9830,
+              9850
+            ],
+            "totals": [
+              4000
+            ],
+            "matchesDistinctTotal": false,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": false,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              10002,
+              10002,
+              10001,
+              10000,
+              10000,
+              9999,
+              9998,
+              9998,
+              9997,
+              9996
+            ]
+          },
+          "50": {
+            "perPage": 50,
+            "pagesFetched": 4,
+            "totalPositions": 200,
+            "distinctIds": 133,
+            "withinPageDupPagesCount": 4,
+            "withinPageDupSample": [
+              {
+                "page": 1,
+                "dupPositions": 17,
+                "sampleIds": [
+                  10002,
+                  10000,
+                  9998,
+                  9996,
+                  9994
+                ]
+              },
+              {
+                "page": 2,
+                "dupPositions": 16,
+                "sampleIds": [
+                  9968,
+                  9966,
+                  9964,
+                  9962,
+                  9960
+                ]
+              },
+              {
+                "page": 3,
+                "dupPositions": 16,
+                "sampleIds": [
+                  9934,
+                  9932,
+                  9930,
+                  9928,
+                  9926
+                ]
+              }
+            ],
+            "crossPageDupCount": 1,
+            "crossPagePairs": [
+              [
+                2,
+                3
+              ]
+            ],
+            "crossPageSampleIds": [
+              9936
+            ],
+            "totals": [
+              4000
+            ],
+            "matchesDistinctTotal": false,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": false,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              10002,
+              10002,
+              10001,
+              10000,
+              10000,
+              9999,
+              9998,
+              9998,
+              9997,
+              9996,
+              9996,
+              9995
+            ]
+          }
+        },
+        "dbcheckOffsetAsPage_10_0_10_20": {
+          "perPage": 10,
+          "requestedPages": [
+            0,
+            10,
+            20
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 10
+            },
+            {
+              "requested": 10,
+              "returnedPage": 10,
+              "count": 10
+            },
+            {
+              "requested": 20,
+              "returnedPage": 20,
+              "count": 10
+            }
+          ],
+          "totalPositions": 30,
+          "distinctIds": 21,
+          "withinPageDupPages": [
+            {
+              "page": 0,
+              "dupPositions": 3,
+              "sampleIds": [
+                10002,
+                10000,
+                9998
+              ]
+            },
+            {
+              "page": 10,
+              "dupPositions": 3,
+              "sampleIds": [
+                9942,
+                9940,
+                9938
+              ]
+            },
+            {
+              "page": 20,
+              "dupPositions": 3,
+              "sampleIds": [
+                9852,
+                9854,
+                9856
+              ]
+            }
+          ],
+          "crossPagePairs": [],
+          "crossPageDupCount": 0,
+          "crossPageSampleIds": [],
+          "totals": [
+            4000
+          ],
+          "firstPageIds": [
+            10002,
+            10002,
+            10001,
+            10000,
+            10000,
+            9999,
+            9998,
+            9998,
+            9997,
+            9996
+          ]
+        },
+        "dbcheckOffsetAsPage_1_0_1_2": {
+          "perPage": 1,
+          "requestedPages": [
+            0,
+            1,
+            2
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 1,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 2,
+              "returnedPage": 2,
+              "count": 1
+            }
+          ],
+          "totalPositions": 3,
+          "distinctIds": 1,
+          "withinPageDupPages": [],
+          "crossPagePairs": [
+            [
+              0,
+              1
+            ],
+            [
+              0,
+              2
+            ]
+          ],
+          "crossPageDupCount": 1,
+          "crossPageSampleIds": [
+            10002
+          ],
+          "totals": [
+            4000
+          ],
+          "firstPageIds": [
+            10002
+          ]
+        },
+        "pastEnd": {
+          "resultsIsNull": true,
+          "returned": null,
+          "total": 4000
+        }
+      },
+      "single_created": {
+        "path": "/api/subscribers?list_id=3&order_by=created_at&order=desc",
+        "sql": {
+          "distinctTotal": 2000,
+          "joinTotal": 2000,
+          "overlapExtras": 0,
+          "tiedNewestCreatedAt": 200
+        },
+        "traces": {
+          "5": {
+            "returned": 5,
+            "distinctInPage": 5,
+            "total": 2000,
+            "page": 1,
+            "perPage": 5,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY created_at desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": []
+              }
+            ]
+          },
+          "50": {
+            "returned": 50,
+            "distinctInPage": 50,
+            "total": 2000,
+            "page": 1,
+            "perPage": 50,
+            "sqlVerbs": [
+              "BEGIN",
+              "EXPLAIN",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "ROLLBACK",
+              "BEGIN",
+              "SELECT",
+              "WITH",
+              "ROLLBACK"
+            ],
+            "sqlDataCount": 4,
+            "tempFileBytes": [],
+            "ordering": [
+              "ORDER BY created_at desc OFFSET $4 LIMIT (CASE WHEN $5 < 1 THEN NULL ELSE $5 END);"
+            ],
+            "plans": [
+              {
+                "queryPrefix": "EXPLAIN (FORMAT JSON) SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT COUNT(*) AS total FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AN",
+                "nodes": []
+              },
+              {
+                "queryPrefix": "SELECT subscribers.* FROM subscribers LEFT JOIN subscriber_lists ON ( (CASE WHEN CARDINALITY($1::INT[]) > 0 THEN true ELSE false END) AND su",
+                "nodes": []
+              }
+            ]
+          }
+        },
+        "truePageSweeps": {
+          "10": {
+            "perPage": 10,
+            "pagesFetched": 20,
+            "totalPositions": 200,
+            "distinctIds": 200,
+            "withinPageDupPagesCount": 0,
+            "withinPageDupSample": [],
+            "crossPageDupCount": 0,
+            "crossPagePairs": [],
+            "crossPageSampleIds": [],
+            "totals": [
+              2000
+            ],
+            "matchesDistinctTotal": true,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": false,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              10002,
+              10001,
+              10000,
+              9999,
+              9998,
+              9997,
+              9996,
+              9995,
+              9994,
+              9993
+            ]
+          },
+          "50": {
+            "perPage": 50,
+            "pagesFetched": 4,
+            "totalPositions": 200,
+            "distinctIds": 200,
+            "withinPageDupPagesCount": 0,
+            "withinPageDupSample": [],
+            "crossPageDupCount": 0,
+            "crossPagePairs": [],
+            "crossPageSampleIds": [],
+            "totals": [
+              2000
+            ],
+            "matchesDistinctTotal": true,
+            "matchesJoinTotal": true,
+            "matchesDistinctOrder": false,
+            "repeatIdentical": true,
+            "firstPageIds": [
+              10002,
+              10001,
+              10000,
+              9999,
+              9998,
+              9997,
+              9996,
+              9995,
+              9994,
+              9993,
+              9992,
+              9991
+            ]
+          }
+        },
+        "dbcheckOffsetAsPage_10_0_10_20": {
+          "perPage": 10,
+          "requestedPages": [
+            0,
+            10,
+            20
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 10
+            },
+            {
+              "requested": 10,
+              "returnedPage": 10,
+              "count": 10
+            },
+            {
+              "requested": 20,
+              "returnedPage": 20,
+              "count": 10
+            }
+          ],
+          "totalPositions": 30,
+          "distinctIds": 30,
+          "withinPageDupPages": [],
+          "crossPagePairs": [],
+          "crossPageDupCount": 0,
+          "crossPageSampleIds": [],
+          "totals": [
+            2000
+          ],
+          "firstPageIds": [
+            10002,
+            10001,
+            10000,
+            9999,
+            9998,
+            9997,
+            9996,
+            9995,
+            9994,
+            9993
+          ]
+        },
+        "dbcheckOffsetAsPage_1_0_1_2": {
+          "perPage": 1,
+          "requestedPages": [
+            0,
+            1,
+            2
+          ],
+          "echoedPages": [
+            {
+              "requested": 0,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 1,
+              "returnedPage": 1,
+              "count": 1
+            },
+            {
+              "requested": 2,
+              "returnedPage": 2,
+              "count": 1
+            }
+          ],
+          "totalPositions": 3,
+          "distinctIds": 2,
+          "withinPageDupPages": [],
+          "crossPagePairs": [
+            [
+              0,
+              1
+            ]
+          ],
+          "crossPageDupCount": 1,
+          "crossPageSampleIds": [
+            10002
+          ],
+          "totals": [
+            2000
+          ],
+          "firstPageIds": [
+            10002
+          ]
+        },
+        "pastEnd": {
+          "resultsIsNull": true,
+          "returned": null,
+          "total": 2000
+        }
+      }
+    },
+    "singleCreatedOrderDiff": {
+      "diffPositions": 120,
+      "sameSet": true,
+      "firstDiff": [
+        79,
+        9923,
+        9803
+      ],
+      "sqlTail5": [
+        9807,
+        9806,
+        9805,
+        9804,
+        9803
+      ],
+      "httpTail5": [
+        9919,
+        9920,
+        9921,
+        9922,
+        9923
+      ]
+    }
+  }
+}

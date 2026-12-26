@@ -1,0 +1,111 @@
+{
+  "engineTree": "9f1e4fa1aa8ead0ce31fdcc9f75eeb07eb7b9c9d",
+  "target": "484ecda4c6e0ff5779ee417811d58ccfb72c9803",
+  "packetBytes": 183,
+  "status": "PASS",
+  "runId": "484ecda-20261226T101628Z",
+  "pgVersion": "16.16",
+  "scaleRows": 57453,
+  "durationMs": 108412,
+  "summary": {
+    "bugs": 0,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [],
+  "metrics": [
+    {
+      "p50Ms": 174.74,
+      "p95Ms": 174.74,
+      "p99Ms": 174.74,
+      "queries": 3,
+      "sharedBlocks": 10,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 67.87,
+      "p95Ms": 67.87,
+      "p99Ms": 67.87,
+      "queries": 3,
+      "sharedBlocks": 10,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.79
+    },
+    {
+      "p50Ms": 72.66,
+      "p95Ms": 72.66,
+      "p99Ms": 72.66,
+      "queries": 4,
+      "sharedBlocks": 22,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Limit",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 60.18,
+      "p95Ms": 60.18,
+      "p99Ms": 60.18,
+      "queries": 3,
+      "sharedBlocks": 11,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 50.95,
+      "p95Ms": 50.95,
+      "p99Ms": 50.95,
+      "queries": 2,
+      "sharedBlocks": 3,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 73.23,
+      "p95Ms": 83.31,
+      "p99Ms": 83.31,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 3,
+      "repeated": []
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 3,
+      "repeated": []
+    },
+    {
+      "flow": "parallel_ping_burst",
+      "step": "ping",
+      "mode": "same_key_burst",
+      "concurrency": 20,
+      "accepted": 20,
+      "invariants": 2,
+      "violations": 0
+    },
+    {
+      "flow": "two_pings",
+      "step": "ping",
+      "mode": "same_key_burst",
+      "concurrency": 2,
+      "accepted": 2,
+      "invariants": 2,
+      "violations": 0
+    }
+  ]
+}

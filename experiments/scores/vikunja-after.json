@@ -1,0 +1,156 @@
+{
+  "engineTree": "7d7ebccec75f10d571ef4de641db9dfadd09351e",
+  "target": "69a5f97cf68a876a313444642949f3c3f8d12138",
+  "packetBytes": 179,
+  "status": "PASS",
+  "runId": "69a5f97-20261226T102628Z",
+  "pgVersion": "16.16",
+  "scaleRows": 10183,
+  "durationMs": 35998,
+  "summary": {
+    "bugs": 0,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [],
+  "metrics": [
+    {
+      "p50Ms": 69.17,
+      "p95Ms": 69.17,
+      "p99Ms": 69.17,
+      "queries": 20,
+      "sharedBlocks": 355,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.4
+    },
+    {
+      "p50Ms": 30.26,
+      "p95Ms": 39.04,
+      "p99Ms": 39.04,
+      "queries": 13,
+      "sharedBlocks": 50,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 193.21,
+      "p95Ms": 236.68,
+      "p99Ms": 236.68,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 154.26,
+      "p95Ms": 188.96,
+      "p99Ms": 188.96,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 305.9,
+      "p95Ms": 635.27,
+      "p99Ms": 635.27,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 181,
+      "repeated": [
+        {
+          "operation": "SELECT",
+          "relation": "public",
+          "calls": 171
+        }
+      ]
+    },
+    {
+      "flow": "project_tasks_dual_limit",
+      "step": "tasks",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        13,
+        13
+      ],
+      "slope": 0.0,
+      "plans": 13
+    },
+    {
+      "flow": "task_pages",
+      "step": "tasks",
+      "mode": "pagination",
+      "pageLengths": [
+        50,
+        50,
+        50,
+        50
+      ],
+      "distinctIds": 200,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 181,
+      "repeated": [
+        {
+          "operation": "SELECT",
+          "relation": "public",
+          "calls": 171
+        }
+      ]
+    },
+    {
+      "flow": "move_task_same_bucket_burst",
+      "step": "move",
+      "mode": "same_key_burst",
+      "concurrency": 8,
+      "accepted": 8,
+      "invariants": 2,
+      "violations": 0
+    },
+    {
+      "flow": "race_same_task",
+      "step": "move",
+      "mode": "same_key_burst",
+      "concurrency": 3,
+      "accepted": 3,
+      "invariants": 1,
+      "violations": 0
+    },
+    {
+      "flow": "bucket_capacity",
+      "step": "move",
+      "mode": "same_key_burst",
+      "concurrency": 8,
+      "accepted": 2,
+      "invariants": 2,
+      "violations": 0
+    }
+  ]
+}

@@ -43,6 +43,7 @@ from dbcheck.runtime.template_db import (
 from dbcheck.seed.boundary_gen import seed_boundary_db
 from dbcheck.seed.custom import run_custom_seed
 from dbcheck.seed.scale_gen import seed_scale_db
+from dbcheck.suites.flow_executor import snapshot_pg_stat_statements, startup_probe
 from dbcheck.suites.s1_concurrency import run_s1_concurrency
 from dbcheck.suites.s2_scale_explain import run_s2_scale_explain
 from dbcheck.suites.s3_pool_locks import run_s3_pool_locks
@@ -244,7 +245,9 @@ def _execute_suites(
         clone_times.append(clone_ms)
         dsn = build_dsn(pg_cfg, tmp_db)
         try:
+            before_boot = snapshot_pg_stat_statements(dsn)
             with start_app(cfg.app, pg_cfg, tmp_db, repo_root) as app_proc:
+                probes.append(startup_probe(suite_key, before_boot, snapshot_pg_stat_statements(dsn)))
                 before_stats = snapshot_table_stats(dsn)
                 if suite_key == "s1":
                     f_list, met = asyncio.run(

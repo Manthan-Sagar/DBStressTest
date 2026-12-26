@@ -240,3 +240,21 @@ def diff_pg_stat_statements(
         )
     deltas.sort(key=lambda d: (d["calls"], d["exec_ms"]), reverse=True)
     return total_calls, total_shared, total_temp, deltas
+
+
+def startup_probe(suite: str, before: dict, after: dict) -> dict[str, Any]:
+    """Record startup through readiness separately from endpoint measurements."""
+    calls, _, _, deltas = diff_pg_stat_statements(before, after)
+    repeated = []
+    for query in deltas:
+        if query["calls"] < 100:
+            break
+        # Keep operation and relation identifiers only. Never archive literals or
+        # infer N+1 from repetition alone without an independent scale comparison.
+        match = re.match(r'(?is)^\s*(SELECT\b.*?\bFROM|UPDATE|INSERT INTO|DELETE FROM)\s+"?([\w.]+)', query["query"])
+        if match and not match[2].lower().startswith(("pg_", "information_schema")):
+            repeated.append({"operation": match[1].split()[0].upper(),
+                             "relation": match[2], "calls": query["calls"]})
+        if len(repeated) == 5:
+            break
+    return {"mode": "startup", "suite": suite, "queries": calls, "repeated": repeated}

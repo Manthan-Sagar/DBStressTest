@@ -130,3 +130,19 @@ def test_unmeasured_query_metrics_are_null():
 
     m = EndpointMetric(p50Ms=1, p95Ms=2, p99Ms=3)
     assert m.queries is m.shared_blocks is m.temp_written_blocks is None
+
+
+def test_startup_work_separates_repeated_sql_from_transaction_control():
+    from dbcheck.suites.flow_executor import startup_probe
+
+    def stat(sql, n):
+        return dict(query=sql, calls=n, total_exec_time=0, shared_blocks=0, temp_blks_written=0)
+
+    sql = 'UPDATE "applications" SET token = $1'
+    result = startup_probe("s2", {1: stat(sql, 5)}, {
+        1: stat(sql, 2006), 2: stat("BEGIN", 2001), 3: stat("select * from plugin_confs", 2001),
+        4: stat("select * from pg_class", 300), 5: stat("select * from other", 99)})
+    assert result["repeated"] == [
+        {"operation": "UPDATE", "relation": "applications", "calls": 2001},
+        {"operation": "SELECT", "relation": "plugin_confs", "calls": 2001}]
+    assert "token" not in str(result)

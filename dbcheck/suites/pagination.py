@@ -213,6 +213,8 @@ async def check_pagination(
     resolved_path: str,
     headers: dict[str, Any],
     called_endpoints: list[tuple[str, str]],
+    *,
+    probes: list[dict[str, Any]] | None = None,
 ) -> list[Finding]:
     """Fetch bounded offset pages and emit a confirmed finding when IDs overlap across pages."""
     cfg = step.attack
@@ -225,6 +227,10 @@ async def check_pagination(
     if any(not part.strip() for part in cfg.results_path.split(".")):
         raise RuntimeError(f"{step.id}: invalid results_path")
     first = await _sweep_pages(client, step, resolved_path, headers, called_endpoints, cfg)
+    if probes is not None:
+        probes.append({"flow": flow_id, "step": step.id, "mode": "pagination",
+                       "pageLengths": [len(entries) for _, entries in first.pages],
+                       "distinctIds": first.distinct_ids, "crossPageDuplicates": len(first.duplicate_ids)})
     if not first.overlap_pairs:
         return []
 

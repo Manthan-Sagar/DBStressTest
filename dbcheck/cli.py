@@ -223,6 +223,7 @@ def _execute_suites(
 
     findings: list[Finding] = []
     all_metrics: dict[str, EndpointMetric] = {}
+    probes: list[dict] = []
     called_endpoints: list[tuple[str, str]] = []
     combined_table_deltas: dict[str, dict[str, int]] = {}
     clone_times: list[float] = []
@@ -269,6 +270,7 @@ def _execute_suites(
                             cfg.thresholds,
                             called_endpoints,
                             target_finding_id=target_finding_id,
+                            probes=probes,
                         )
                     )
                     findings.extend(f_list)
@@ -324,6 +326,7 @@ def _execute_suites(
         coverage=coverage,
         summary={"bugs": confirmed_bugs, "flaky": flaky, "regressions": 0},
         metrics=all_metrics,
+        probes=probes,
         findings=findings,
         regressions=[],
         warnings=warnings,

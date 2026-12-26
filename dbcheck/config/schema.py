@@ -193,6 +193,7 @@ class RunReport(BaseModel):
     coverage: CoverageReport
     summary: dict[str, int]
     metrics: dict[str, EndpointMetric] = Field(default_factory=dict)
+    probes: list[dict[str, Any]] = Field(default_factory=list)
     findings: list[Finding] = Field(default_factory=list)
     regressions: list[dict[str, Any]] = Field(default_factory=list)
     warnings: list[str] = Field(default_factory=list)

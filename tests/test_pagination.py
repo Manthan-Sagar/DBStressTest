@@ -59,10 +59,14 @@ async def test_clean_disjoint_pages_bounded_requests() -> None:
 
     called: list[tuple[str, str]] = []
     step = _make_step()  # defaults: results, id, page_size=10, max_pages=3, limit, offset
+    probes = []
     async with _client(handler) as client:
-        findings = await check_pagination(client, step, "bookmarks", "/api/bookmarks/", {}, called)
+        findings = await check_pagination(client, step, "bookmarks", "/api/bookmarks/", {}, called,
+                                          probes=probes)
 
     assert findings == []
+    assert probes == [{"flow": "bookmarks", "step": "list_bookmarks", "mode": "pagination",
+                       "pageLengths": [10, 10, 10], "distinctIds": 30, "crossPageDuplicates": 0}]
     assert len(seen) == 3
     assert len(called) == 3
     assert [int(_params(r)["offset"][0]) for r in seen] == [0, 10, 20]

@@ -80,6 +80,7 @@ async def run_s2_scale_explain(
     thresholds: ThresholdsConfig,
     called_endpoints: list[tuple[str, str]],
     target_finding_id: str | None = None,
+    probes: list[dict[str, Any]] | None = None,
 ) -> tuple[list[Finding], dict[str, EndpointMetric]]:
     findings: list[Finding] = []
     metrics: dict[str, EndpointMetric] = {}
@@ -98,7 +99,7 @@ async def run_s2_scale_explain(
                 headers = resolve_template(step.headers, ctx)
                 if step.attack.mode == "pagination":
                     findings.extend(await check_pagination(
-                        client, step, flow.id, resolved_path, headers, called_endpoints
+                        client, step, flow.id, resolved_path, headers, called_endpoints, probes=probes
                     ))
                     continue
                 body = resolve_template(step.body, ctx) if step.body is not None else None
@@ -167,6 +168,10 @@ async def run_s2_scale_explain(
                     )
 
                     slope = (q_large - q_small) / max(1, (large_n - small_n))
+                    if probes is not None:
+                        probes.append({"flow": flow.id, "step": step.id, "mode": "dual_limit",
+                                       "requested": [small_n, large_n], "queries": [q_small, q_large],
+                                       "slope": round(slope, 3), "plans": len(plans)})
                     hot_sql_raw = per_q[0]["query"] if per_q else ""
                     hot_sql_norm = normalize_sql(hot_sql_raw) if hot_sql_raw else ""
                     fid_n1 = make_finding_id("n_plus_one", endpoint_key, hot_sql_norm)

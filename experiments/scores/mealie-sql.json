@@ -1,0 +1,138 @@
+[
+  {
+    "flow": "recipes_default",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        5,
+        13,
+        2
+      ],
+      [
+        50,
+        50,
+        13,
+        2
+      ]
+    ]
+  },
+  {
+    "flow": "recipes_name_asc",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        5,
+        13,
+        2
+      ],
+      [
+        50,
+        50,
+        13,
+        2
+      ]
+    ]
+  },
+  {
+    "flow": "recipes_search_garlic",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        5,
+        14,
+        2
+      ],
+      [
+        50,
+        50,
+        14,
+        2
+      ]
+    ]
+  },
+  {
+    "flow": "recipes_tag_filter",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        5,
+        14,
+        2
+      ],
+      [
+        50,
+        50,
+        14,
+        2
+      ]
+    ]
+  },
+  {
+    "flow": "recipes_food_filter",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        5,
+        13,
+        2
+      ],
+      [
+        50,
+        50,
+        13,
+        2
+      ]
+    ]
+  },
+  {
+    "flow": "organizers_tags",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        5,
+        9,
+        2
+      ],
+      [
+        50,
+        50,
+        9,
+        2
+      ]
+    ]
+  },
+  {
+    "flow": "foods_list",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        5,
+        12,
+        2
+      ],
+      [
+        50,
+        50,
+        12,
+        2
+      ]
+    ]
+  },
+  {
+    "flow": "recipes_suggestions",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        0,
+        10,
+        2
+      ],
+      [
+        50,
+        0,
+        10,
+        2
+      ]
+    ]
+  }
+]

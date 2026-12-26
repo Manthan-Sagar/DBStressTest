@@ -21,7 +21,7 @@
   "app": {
     "startCommand": "${PYTHON} run.py",
     "healthPath": "/health",
-    "startupTimeoutMs": 15000,
+    "startupTimeoutMs": 60000,
     "env": {}
   },
   "seed": {

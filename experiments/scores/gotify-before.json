@@ -1,0 +1,126 @@
+{
+  "engineTree": "fc807f73f41214b266926f3908a4b2e9b9ffec65",
+  "target": "f9b1bc6572545ab1aaec99c5d928d7708711233b",
+  "packetBytes": 699,
+  "status": "FAIL",
+  "runId": "f9b1bc6-20261226T055246Z",
+  "pgVersion": "16.16",
+  "scaleRows": 64002,
+  "durationMs": 486907,
+  "summary": {
+    "bugs": 1,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [
+    {
+      "id": "high_filter_rejection_e700738d",
+      "flow_id": "messages_app_dual_limit",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    }
+  ],
+  "metrics": [
+    {
+      "p50Ms": 138.89,
+      "p95Ms": 205.31,
+      "p99Ms": 205.31,
+      "queries": 2,
+      "sharedBlocks": 2229,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 64.81,
+      "p95Ms": 91.28,
+      "p99Ms": 91.28,
+      "queries": 3,
+      "sharedBlocks": 1709,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.999
+    },
+    {
+      "p50Ms": 46.04,
+      "p95Ms": 46.04,
+      "p99Ms": 46.04,
+      "queries": 2,
+      "sharedBlocks": 434,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 12.5,
+      "p95Ms": 12.5,
+      "p99Ms": 12.5,
+      "queries": 2,
+      "sharedBlocks": 5,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 35.36,
+      "p95Ms": 35.36,
+      "p99Ms": 35.36,
+      "queries": 2,
+      "sharedBlocks": 2,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 523.02,
+      "p95Ms": 573.55,
+      "p99Ms": 573.55,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "flow": "messages_all_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        2,
+        2
+      ],
+      "slope": 0.0,
+      "plans": 2
+    },
+    {
+      "flow": "messages_app_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        3,
+        3
+      ],
+      "slope": 0.0,
+      "plans": 3
+    }
+  ]
+}

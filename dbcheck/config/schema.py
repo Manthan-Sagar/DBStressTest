@@ -161,9 +161,9 @@ class EndpointMetric(BaseModel):
     p50_ms: float = Field(alias="p50Ms")
     p95_ms: float = Field(alias="p95Ms")
     p99_ms: float = Field(alias="p99Ms")
-    queries: int = 0
-    shared_blocks: int = Field(default=0, alias="sharedBlocks")
-    temp_written_blocks: int = Field(default=0, alias="tempWrittenBlocks")
+    queries: int | None = None
+    shared_blocks: int | None = Field(default=None, alias="sharedBlocks")
+    temp_written_blocks: int | None = Field(default=None, alias="tempWrittenBlocks")
     top_plan_node: str | None = Field(default=None, alias="topPlanNode")
     rows_removed_ratio: float | None = Field(default=None, alias="rowsRemovedRatio")
 

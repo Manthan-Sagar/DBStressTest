@@ -18,6 +18,8 @@ class BottleneckNode:
     temp_read_blocks: int
     temp_written_blocks: int
     actual_total_time_ms: float
+    own_temp_read_blocks: int
+    own_temp_written_blocks: int
     filter_expr: str | None = None
     index_cond: str | None = None
 
@@ -34,6 +36,13 @@ def _walk_plan(node: dict[str, Any], out: list[BottleneckNode]) -> None:
     denom = total_rows + total_removed
     ratio = (total_removed / denom) if denom > 0 else 0.0
 
+    # PostgreSQL includes child buffer counters in the parent's totals.
+    children = [c for c in node.get("Plans") or [] if isinstance(c, dict)]
+
+    def exclusive(counter: str) -> int:
+        inherited = sum(int(c.get(counter) or 0) for c in children)
+        return max(0, int(node.get(counter) or 0) - inherited)
+
     out.append(
         BottleneckNode(
             node_type=str(node.get("Node Type", "Unknown")),
@@ -46,13 +55,14 @@ def _walk_plan(node: dict[str, Any], out: list[BottleneckNode]) -> None:
             temp_read_blocks=int(node.get("Temp Read Blocks", 0) or 0),
             temp_written_blocks=int(node.get("Temp Written Blocks", 0) or 0),
             actual_total_time_ms=round(float(node.get("Actual Total Time", 0) or 0), 3),
+            own_temp_read_blocks=exclusive("Temp Read Blocks"),
+            own_temp_written_blocks=exclusive("Temp Written Blocks"),
             filter_expr=node.get("Filter"),
             index_cond=node.get("Index Cond"),
         )
     )
-    for child in node.get("Plans") or []:
-        if isinstance(child, dict):
-            _walk_plan(child, out)
+    for child in children:
+        _walk_plan(child, out)
 
 
 def extract_plan_nodes(explain_doc: dict[str, Any]) -> list[BottleneckNode]:
@@ -80,7 +90,7 @@ def find_bottlenecks(
             reasons.append("seq_scan_large_table")
         if n.rows_removed_ratio >= rows_removed_ratio_threshold and n.rows_removed_by_filter >= 100:
             reasons.append("high_rows_removed_ratio")
-        if n.temp_read_blocks > 0 or n.temp_written_blocks > 0:
+        if n.own_temp_read_blocks or n.own_temp_written_blocks:
             reasons.append("temp_disk_spill")
         if reasons:
             entry = n.to_dict()
@@ -90,7 +100,8 @@ def find_bottlenecks(
             flagged.append(entry)
     flagged.sort(
         key=lambda x: (
-            x["temp_written_blocks"] > 0,
+            x["own_temp_written_blocks"],
+            x["own_temp_read_blocks"],
             x["node_type"] == "Seq Scan",
             x["rows_removed_by_filter"],
             x["actual_total_time_ms"],

@@ -281,7 +281,11 @@ def _collect_plan_findings(
             rows_removed_ratio_threshold=thresholds.rows_removed_ratio,
         )
         for bn in bottlenecks:
-            rel = bn.get("relation_name") or "unknown"
+            rel = bn.get("relation_name")
+            location = bn["node_type"] + (f" on {rel}" if rel else "")
+            if "temp_disk_spill" in bn["reasons"]:
+                location += (f" (temp blocks written={bn['own_temp_written_blocks']}, "
+                             f"read={bn['own_temp_read_blocks']})")
             if "temp_disk_spill" in bn["reasons"]:
                 fclass = "temp_disk_spill"
             elif bn["node_type"] == "Seq Scan":
@@ -304,7 +308,7 @@ def _collect_plan_findings(
                     endpoint=endpoint_key,
                     trigger=trigger,
                     evidence=(
-                        f"{bn['node_type']} on {rel}: actual_rows={bn['actual_rows']}, "
+                        f"{location}: actual_rows={bn['actual_rows']}, "
                         f"rows_removed={bn['rows_removed_by_filter']} "
                         f"(ratio={bn['rows_removed_ratio']}), "
                         f"shared_blocks={bn['shared_hit_blocks'] + bn['shared_read_blocks']}, "

@@ -21,7 +21,7 @@ def diff_reports(
             continue
 
         # 1. Hard structural query count regression (immune to timing noise).
-        if b_met.queries > 0:
+        if b_met.queries and h_met.queries is not None:
             q_delta = h_met.queries - b_met.queries
             q_pct = (q_delta / b_met.queries) * 100.0
             if q_delta >= 2 and q_pct >= 25.0:
@@ -65,7 +65,7 @@ def diff_reports(
             )
 
         # 4. Buffer / temp spill regressions.
-        if b_met.shared_blocks > 0 and h_met.shared_blocks >= b_met.shared_blocks * 2:
+        if b_met.shared_blocks and h_met.shared_blocks is not None and h_met.shared_blocks >= b_met.shared_blocks * 2:
             regressions.append(
                 {
                     "endpoint": endpoint,
@@ -74,7 +74,7 @@ def diff_reports(
                     "head": h_met.shared_blocks,
                 }
             )
-        if b_met.temp_written_blocks == 0 and h_met.temp_written_blocks > 0:
+        if b_met.temp_written_blocks == 0 and h_met.temp_written_blocks:
             regressions.append(
                 {
                     "endpoint": endpoint,

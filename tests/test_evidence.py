@@ -94,3 +94,26 @@ def test_filtering_keeps_the_actual_scan_type(node, expected):
                            ThresholdsConfig(), None)
     assert [f.finding_class for f in findings] == [expected]
     assert findings[0].plan_node["node_type"] == node
+
+
+def test_temp_io_is_attributed_to_writer_not_parent():
+    from dbcheck.analyze.explain_extract import find_bottlenecks, summarize_top_node
+
+    def node(kind, writes, *children):
+        return {"Node Type": kind, "Temp Written Blocks": writes, "Plans": children}
+
+    window = node("WindowAgg", 1951, node("Index Scan", 0))
+    doc = {"Plan": node("Limit", 1951, node("Sort", 1951, window))}
+    culprit, = find_bottlenecks(doc)
+    assert culprit["node_type"] == "WindowAgg"
+    assert culprit["own_temp_written_blocks"] == 1951
+    assert summarize_top_node(doc)[2] == 1951
+    doc = {"Plan": node("Sort", 2100, window)}
+    assert [n["own_temp_written_blocks"] for n in find_bottlenecks(doc)] == [1951, 149]
+
+
+def test_unmeasured_query_metrics_are_null():
+    from dbcheck.config.schema import EndpointMetric
+
+    m = EndpointMetric(p50Ms=1, p95Ms=2, p99Ms=3)
+    assert m.queries is m.shared_blocks is m.temp_written_blocks is None

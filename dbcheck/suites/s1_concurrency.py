@@ -182,12 +182,11 @@ async def _deadlock_pair_trial(
         resp = await client.request(step.method, path, headers=headers, json=payload)
         return resp.status_code, resp.text[:240]
 
+    before = _deadlocks(dsn)
     if pg_cfg and pg_cfg.mode == "docker":
         marker = uuid.uuid4().hex
         pids = _session_pids(dsn)
         emit_log_marker(pg_cfg, marker + "_start")
-    else:
-        before = _deadlocks(dsn)
     jitter = rng.uniform(0.0, 12.0)
     t_a = asyncio.create_task(_send(body_a, 0.0))
     t_b = asyncio.create_task(_send(body_b, jitter))
@@ -207,14 +206,19 @@ async def _deadlock_pair_trial(
             errors.append(f"HTTP {code}: {text}")
 
     violations = check_invariants(dsn, flow.invariants, ctx)
+    stat_delta = _deadlocks(dsn) - before
+    if stat_delta == 0 and (errors or any(code >= 500 for code in statuses)):
+        await asyncio.sleep(0.3)
+        stat_delta = _deadlocks(dsn) - before
     if pg_cfg and pg_cfg.mode == "docker":
         emit_log_marker(pg_cfg, marker + "_end")
         segment = log_segment(pg_cfg.container_name, marker + "_start", marker + "_end")
-        delta = int(_logged_deadlock(segment, pids | _session_pids(dsn)))
+        log_hit = int(_logged_deadlock(segment, pids | _session_pids(dsn)))
+        delta = stat_delta if stat_delta < 0 else max(stat_delta, log_hit)
     else:
-        delta = _deadlocks(dsn) - before
+        delta = stat_delta
         if errors and not delta:
-            await asyncio.sleep(1.1)
+            await asyncio.sleep(0.8)
             delta = _deadlocks(dsn) - before
     if delta < 0 or (not delta and (errors or violations)):
         raise RuntimeError(f"{path}: inconclusive pair, deadlocks={delta}, {errors}, {violations}")

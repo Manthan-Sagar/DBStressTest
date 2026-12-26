@@ -225,3 +225,73 @@ def test_verify_refuses_pass_when_burst_probe_did_not_execute(tmp_path, monkeypa
     result = CliRunner().invoke(app, ["verify", "--id", fid, "--repo", str(tmp_path)])
     assert result.exit_code == 2
     assert "PASS" not in result.output
+
+
+def test_convert_pg_params_preserves_like_percent_literals():
+    from dbcheck.suites.flow_executor import _convert_pg_params
+
+    stmt, ordered = _convert_pg_params("SELECT count(*) FROM t WHERE code LIKE 'race-%'", [])
+    assert stmt == "SELECT count(*) FROM t WHERE code LIKE 'race-%'"
+    assert ordered == []
+
+    stmt2, ordered2 = _convert_pg_params(
+        "SELECT count(*) FROM t WHERE code LIKE 'race-%' AND tenant_id = $1", [7]
+    )
+    assert stmt2 == "SELECT count(*) FROM t WHERE code LIKE 'race-%%' AND tenant_id = %s"
+    assert ordered2 == [7]
+
+
+@pytest.mark.asyncio
+async def test_deadlock_pair_catches_short_lived_connection_via_pg_stat_database(monkeypatch):
+    import random
+    from dbcheck.config.schema import FlowSpec
+    from dbcheck.suites import s1_concurrency as s1
+
+    counts = iter([0, 1])
+    monkeypatch.setattr(s1, "_deadlocks", lambda _dsn: next(counts))
+    monkeypatch.setattr(s1, "_session_pids", lambda _dsn: set())
+    monkeypatch.setattr(s1, "emit_log_marker", lambda *a, **kw: None)
+    monkeypatch.setattr(s1, "log_segment", lambda *a, **kw: "")
+
+    import json
+    transport = httpx.MockTransport(lambda req: httpx.Response(500 if json.loads(req.content)["src"] == 1 else 200))
+    flow = FlowSpec(
+        id="dl",
+        steps=[FlowStep(
+            id="t", method="POST", path="/transfer", expectStatus=[200, 500],
+            attack={"mode": "deadlock_pair", "pairBodyA": {"src": 1}, "pairBodyB": {"src": 2}},
+        )],
+    )
+    async with httpx.AsyncClient(base_url="http://test", transport=transport) as client:
+        hit, detail = await s1._deadlock_pair_trial(
+            client, "", flow, 0, [], random.Random(1), PostgresConfig(mode="docker")
+        )
+    assert hit is True
+    assert sorted(detail["statuses"]) == [200, 500]
+
+
+def test_pagination_total_mismatch_flags_discrepancy_and_passes_clean_control(monkeypatch):
+    import psycopg
+    from dbcheck.suites import pagination as pg
+
+    class _FakeConn:
+        def __init__(self, value):
+            self.value = value
+        def __enter__(self):
+            return self
+        def __exit__(self, *_a):
+            return False
+        def execute(self, sql, params=None):
+            assert params is None
+            return type("R", (), {"fetchone": lambda _s: (self.value,)})()
+
+    step = FlowStep(
+        id="p", method="GET", path="/items",
+        attack={"mode": "pagination", "resultsPath": "results", "totalPath": "total",
+                "totalSql": "SELECT count(*) FROM items WHERE name LIKE 'a-%'"},
+    )
+    monkeypatch.setattr(psycopg, "connect", lambda *a, **kw: _FakeConn(10))
+    assert pg._check_total_mismatch(step, "f", step.attack, {"total": 10}, "dsn") is None
+    finding = pg._check_total_mismatch(step, "f", step.attack, {"total": 52}, "dsn")
+    assert finding is not None and finding.finding_class == "total_mismatch"
+    assert "52" in finding.evidence and "10" in finding.evidence

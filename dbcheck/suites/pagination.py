@@ -7,11 +7,12 @@ from dataclasses import dataclass
 from typing import Any
 
 import httpx
+import psycopg
 
 from dbcheck.analyze.fingerprint import make_finding_id
 from dbcheck.config.schema import AttackSpec, Finding, FlowStep
 from dbcheck.suites.cursor import cursor_pages
-from dbcheck.suites.flow_executor import check_status, set_query_param
+from dbcheck.suites.flow_executor import check_status, extract_json_path, set_query_param
 
 _MAX_SAMPLE_IDS = 5
 _MAX_EVIDENCE_PAIRS = 3
@@ -25,6 +26,7 @@ class _SweepResult:
     duplicate_ids: list[Any]
     total_positions: int
     distinct_ids: int
+    first_payload: Any = None
 
     @property
     def page_sequences(self) -> list[tuple[int, tuple[tuple[str, Any], ...]]]:
@@ -123,6 +125,7 @@ async def _sweep_pages(
     overlap_pairs: list[tuple[int, int]] = []
     prev_keys: list[tuple[str, Any]] | None = None
     prev_offset = 0
+    first_payload: Any = None
 
     cursor_responses = None
     if cfg.cursor_param:
@@ -137,6 +140,8 @@ async def _sweep_pages(
         else:
             resp = cursor_responses[page_idx]
         entries = _extract_page_entries(step.id, resp, cfg, offset)
+        if page_idx == 0:
+            first_payload = resp.json()
 
         if page_idx == 0 and not entries:
             raise RuntimeError(
@@ -201,6 +206,43 @@ async def _sweep_pages(
         duplicate_ids=duplicate_ids,
         total_positions=total_positions,
         distinct_ids=len(first_seen),
+        first_payload=first_payload,
+    )
+
+
+def _check_total_mismatch(
+    step: FlowStep,
+    flow_id: str,
+    cfg: AttackSpec,
+    payload: Any,
+    dsn: str | None,
+) -> Finding | None:
+    if not (cfg.total_path or cfg.total_sql):
+        return None
+    if not (cfg.total_path and cfg.total_sql and dsn):
+        raise RuntimeError(f"{step.id}: totalPath and totalSql must be set together with a live database")
+    api_total = extract_json_path(payload, cfg.total_path)
+    if isinstance(api_total, bool) or not isinstance(api_total, int):
+        raise RuntimeError(f"{step.id}: totalPath {cfg.total_path!r} expected int, got {api_total!r}")
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        row = conn.execute(cfg.total_sql, None).fetchone()
+    sql_total = row[0] if row else None
+    if isinstance(sql_total, bool) or not isinstance(sql_total, int):
+        raise RuntimeError(f"{step.id}: totalSql expected int row, got {sql_total!r}")
+    if api_total == sql_total:
+        return None
+    endpoint_key = f"{step.method} {step.path}"
+    return Finding(
+        id=make_finding_id("total_mismatch", endpoint_key, flow_id),
+        finding_class="total_mismatch",
+        suite="s2_scale_explain",
+        severity="high",
+        endpoint=endpoint_key,
+        trigger=f"{step.method} {step.path} ({cfg.total_path} vs SQL)",
+        evidence=f"API {cfg.total_path}={api_total} vs SQL={sql_total} (delta={api_total - sql_total:+d})",
+        status="CONFIRMED",
+        flow_id=flow_id,
+        metrics={"apiTotal": api_total, "sqlTotal": sql_total},
     )
 
 
@@ -213,6 +255,7 @@ async def check_pagination(
     called_endpoints: list[tuple[str, str]],
     *,
     probes: list[dict[str, Any]] | None = None,
+    dsn: str | None = None,
 ) -> list[Finding]:
     """Check bounded pages for repeatable identity collisions."""
     cfg = step.attack
@@ -232,8 +275,12 @@ async def check_pagination(
                        "pageLengths": [len(entries) for _, entries in first.pages],
                        "distinctIds": first.distinct_ids, "duplicateIds": len(first.duplicate_ids),
                        "positionParam": cfg.cursor_param or cfg.position_param, "uniqueIds": cfg.unique_ids})
+    extra: list[Finding] = []
+    total_finding = _check_total_mismatch(step, flow_id, cfg, first.first_payload, dsn)
+    if total_finding is not None:
+        extra.append(total_finding)
     if not first.overlap_pairs:
-        return []
+        return extra
 
     second = await _sweep_pages(client, step, resolved_path, headers, called_endpoints, cfg)
     if not second.overlap_pairs:
@@ -254,6 +301,7 @@ async def check_pagination(
     repeat_label = "stable" if stable_repeat else "shifted"
 
     return [
+        *extra,
         Finding(
             id=fid,
             finding_class="pagination_overlap",

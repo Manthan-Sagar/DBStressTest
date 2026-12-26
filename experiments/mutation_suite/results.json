@@ -2,36 +2,27 @@
   "engineTree": "d5fdc20c83f72a83bcff5df135ba5d0388c7168d",
   "cliExit": 1,
   "caught": {
+    "deadlock_bug": "deadlock_40p01",
     "debit_bug": "lost_update",
     "redeem_bug": "invariant_violation",
-    "tags_any_bug": "pagination_overlap"
+    "search_n1_bug": "n_plus_one",
+    "tags_any_bug": "pagination_overlap",
+    "wrong_total_bug": "total_mismatch"
   },
   "missed": {
     "cursor_skip_bug": {
       "bug": "off-by-one keyset cursor skips 1 row per page",
       "inconclusive": null
     },
-    "deadlock_bug": {
-      "bug": "opposite-order lock deadlock (40P01)",
-      "inconclusive": null
-    },
-    "search_n1_bug": {
-      "bug": "POST JSON-body limit N+1",
-      "inconclusive": "s: inconclusive dual_limit: requested 5/50, received 10/10. Check limitParam, resultsPath and fixture size."
-    },
     "soft_delete_bug": {
       "bug": "list leaks soft-deleted rows",
-      "inconclusive": null
-    },
-    "wrong_total_bug": {
-      "bug": "API total inflated by +42 with unique rows",
       "inconclusive": null
     }
   },
   "falsePositives": {},
   "summary": {
-    "tp": 3,
-    "fn": 5,
+    "tp": 6,
+    "fn": 2,
     "fp": 0,
     "controlsClean": 4,
     "totalBugs": 8,
@@ -112,11 +103,16 @@
         5,
         50
       ],
-      "queries": [
-        13,
-        13
+      "returned": [
+        5,
+        50
       ],
-      "inconclusive": "s: inconclusive dual_limit: requested 5/50, received 10/10. Check limitParam, resultsPath and fixture size."
+      "queries": [
+        8,
+        53
+      ],
+      "slope": 1.0,
+      "plans": 51
     },
     {
       "flow": "soft_delete_bug",

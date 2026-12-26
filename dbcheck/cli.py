@@ -344,6 +344,7 @@ _MODES = {
     "deadlock_40p01": {"deadlock_pair"},
     "n_plus_one": {"dual_limit"},
     "pagination_overlap": {"pagination"},
+    "total_mismatch": {"pagination"},
     "high_filter_rejection": {"dual_limit", "explain_probe"},
     "seq_scan_missing_index": {"dual_limit", "explain_probe"},
     "temp_disk_spill": {"dual_limit", "explain_probe"},

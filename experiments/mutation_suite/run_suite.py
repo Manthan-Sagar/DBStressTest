@@ -59,7 +59,8 @@ def setup_repo() -> Path:
         {
             "id": "tags_any_clean",
             "steps": [{"id": "p", "method": "GET", "path": "/items/tags-any-clean",
-                       "attack": {"mode": "pagination", "pageParam": "page", "limitParam": "page_size", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 20, "maxPages": 4}}],
+                       "attack": {"mode": "pagination", "pageParam": "page", "limitParam": "page_size", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 20, "maxPages": 4,
+                                  "totalPath": "total", "totalSql": "SELECT count(*) FROM items i WHERE i.deleted_at IS NULL AND EXISTS (SELECT 1 FROM item_tags it WHERE it.item_id = i.id AND it.tag_id IN (1, 2))"}}],
         },
         {
             "id": "cursor_skip_bug",
@@ -107,7 +108,7 @@ def setup_repo() -> Path:
             "id": "search_n1_bug",
             "steps": [{"id": "s", "method": "POST", "path": "/search/n1-bug",
                        "body": {"limit": 10},
-                       "attack": {"mode": "dual_limit", "limitParam": "limit", "resultsPath": "results", "smallLimit": 5, "largeLimit": 50}}],
+                       "attack": {"mode": "dual_limit", "limitBodyPath": "limit", "resultsPath": "results", "smallLimit": 5, "largeLimit": 50}}],
         },
         {
             "id": "soft_delete_bug",
@@ -117,7 +118,8 @@ def setup_repo() -> Path:
         {
             "id": "wrong_total_bug",
             "steps": [{"id": "p", "method": "GET", "path": "/items/wrong-total-bug",
-                       "attack": {"mode": "pagination", "pageParam": "page", "limitParam": "page_size", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 20, "maxPages": 4}}],
+                       "attack": {"mode": "pagination", "pageParam": "page", "limitParam": "page_size", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 20, "maxPages": 4,
+                                  "totalPath": "total", "totalSql": "SELECT count(*) FROM items WHERE deleted_at IS NULL"}}],
         },
         {
             "id": "debit_bug",

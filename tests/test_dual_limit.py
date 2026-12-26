@@ -131,3 +131,51 @@ def test_dual_limit_rejects_http_200_error_payloads():
     e5 = httpx.Response(200, json={"errors": list(range(5))})
     e10 = httpx.Response(200, json={"errors": list(range(10))})
     assert _measure_growth(probe(resultsPath="errors"), e5, e10, (1, 6)) == (5, 10, 1.0)
+
+
+@pytest.mark.asyncio
+async def test_dual_limit_injects_json_body_limit_path(monkeypatch):
+    import json
+    from dbcheck.config.schema import FlowSpec, PostgresConfig, ThresholdsConfig
+    from dbcheck.suites import s2_scale_explain as s2
+
+    seen = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        body = json.loads(req.content)
+        seen.append((str(req.url), body))
+        if req.url.path == "/search":
+            return response(body["limit"], "results")
+        return response(body["variables"]["first"], "results")
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(s2, "async_local_client", lambda **kw: httpx.AsyncClient(transport=transport, **kw))
+    monkeypatch.setattr(s2, "snapshot_pg_stat_statements", lambda _: {})
+    monkeypatch.setattr(s2, "set_auto_explain_min_duration", lambda *a, **kw: None)
+    monkeypatch.setattr(s2, "emit_log_marker", lambda *a, **kw: None)
+    monkeypatch.setattr(s2, "read_logs_between_markers", lambda *a, **kw: [])
+
+    flows = [
+        FlowSpec(id="flat", steps=[FlowStep(
+            id="s", method="POST", path="/search", body={"limit": 10},
+            attack={"mode": "dual_limit", "limitBodyPath": "limit", "resultsPath": "results",
+                    "smallLimit": 5, "largeLimit": 25},
+        )]),
+        FlowSpec(id="gql", steps=[FlowStep(
+            id="g", method="POST", path="/graphql",
+            body={"query": "query { items { id } }", "variables": {"channel": "c", "first": 1}},
+            attack={"mode": "dual_limit", "limitBodyPath": "variables.first", "resultsPath": "results",
+                    "smallLimit": 5, "largeLimit": 20},
+        )]),
+    ]
+    probes = []
+    await s2.run_s2_scale_explain("http://test", "", PostgresConfig(mode="docker"), "dbcheck_tmp_x",
+                                  flows, ThresholdsConfig(), [], probes=probes)
+    flat_calls = [(u, b) for u, b in seen if u.endswith("/search")]
+    gql_calls = [(u, b) for u, b in seen if u.endswith("/graphql")]
+    assert len(flat_calls) == 6 and all("limit=" not in u for u, _ in flat_calls)
+    assert [b["limit"] for _, b in flat_calls[:3]] == [5, 5, 25]
+    assert len(gql_calls) == 6 and all("limit=" not in u for u, _ in gql_calls)
+    assert [b["variables"]["first"] for _, b in gql_calls[:3]] == [5, 5, 20]
+    assert all(b["variables"]["channel"] == "c" for _, b in gql_calls)
+    assert [p["returned"] for p in probes] == [[5, 25], [5, 20]]

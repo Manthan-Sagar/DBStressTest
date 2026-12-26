@@ -31,6 +31,7 @@ from dbcheck.suites.flow_executor import (
     diff_pg_stat_statements,
     execute_step,
     resolve_template,
+    set_json_path,
     snapshot_pg_stat_statements,
     set_query_param,
 )
@@ -143,33 +144,57 @@ async def run_s2_scale_explain(
                 headers = resolve_template(step.headers, ctx)
                 if step.attack.mode == "pagination":
                     findings.extend(await check_pagination(
-                        client, step, flow.id, resolved_path, headers, called_endpoints, probes=probes
+                        client, step, flow.id, resolved_path, headers, called_endpoints,
+                        probes=probes, dsn=dsn,
                     ))
                     continue
                 body = resolve_template(step.body, ctx) if step.body is not None else None
-                req_kwargs: dict[str, Any] = {"headers": headers}
-                if body is not None and step.method in ("POST", "PUT", "PATCH"):
-                    req_kwargs["json"] = body
+                use_body_limit = (
+                    step.attack.mode == "dual_limit"
+                    and step.attack.limit_body_path is not None
+                    and step.method in ("POST", "PUT", "PATCH")
+                )
+
+                def _req_kwargs(limit_val: int | None = None) -> dict[str, Any]:
+                    kw: dict[str, Any] = {"headers": headers}
+                    if step.method in ("POST", "PUT", "PATCH"):
+                        payload = (
+                            set_json_path(body, step.attack.limit_body_path, limit_val)
+                            if use_body_limit and limit_val is not None and step.attack.limit_body_path
+                            else body
+                        )
+                        if payload is not None:
+                            kw["json"] = payload
+                    return kw
 
                 # Warm-up request so pool and catalog caches are primed.
                 warm_path = (
-                    set_query_param(resolved_path, step.attack.limit_param, step.attack.small_limit)
-                    if step.attack.mode == "dual_limit"
-                    else resolved_path
+                    resolved_path
+                    if (step.attack.mode != "dual_limit" or use_body_limit)
+                    else set_query_param(resolved_path, step.attack.limit_param, step.attack.small_limit)
                 )
-                check_status(step, await client.request(step.method, warm_path, **req_kwargs))
+                check_status(step, await client.request(step.method, warm_path, **_req_kwargs(step.attack.small_limit)))
 
                 if step.attack.mode == "dual_limit":
                     small_n = step.attack.small_limit
                     large_n = step.attack.large_limit
-                    small_path = set_query_param(resolved_path, step.attack.limit_param, small_n)
-                    large_path = set_query_param(resolved_path, step.attack.limit_param, large_n)
+                    small_path = (
+                        resolved_path if use_body_limit
+                        else set_query_param(resolved_path, step.attack.limit_param, small_n)
+                    )
+                    large_path = (
+                        resolved_path if use_body_limit
+                        else set_query_param(resolved_path, step.attack.limit_param, large_n)
+                    )
+                    small_kw = _req_kwargs(small_n)
+                    large_kw = _req_kwargs(large_n)
+                    capture_body = large_kw.get("json")
                     called_endpoints.append((step.method, small_path))
                     called_endpoints.append((step.method, large_path))
 
                     # Small limit measurement
                     b_small = snapshot_pg_stat_statements(dsn)
-                    resp_small = check_status(step, await client.request(step.method, small_path, **req_kwargs))
+                    resp_small = check_status(step, await client.request(step.method, small_path, **small_kw))
                     a_small = snapshot_pg_stat_statements(dsn)
                     q_small, _, _, _ = diff_pg_stat_statements(b_small, a_small)
 
@@ -177,7 +202,7 @@ async def run_s2_scale_explain(
                     latencies: list[float] = []
                     b_large = snapshot_pg_stat_statements(dsn)
                     t0 = time.perf_counter()
-                    resp_large = check_status(step, await client.request(step.method, large_path, **req_kwargs))
+                    resp_large = check_status(step, await client.request(step.method, large_path, **large_kw))
                     latencies.append((time.perf_counter() - t0) * 1000.0)
                     a_large = snapshot_pg_stat_statements(dsn)
                     q_large, shared_large, temp_large, per_q = diff_pg_stat_statements(b_large, a_large)
@@ -194,12 +219,12 @@ async def run_s2_scale_explain(
 
                     for _ in range(2):
                         t1 = time.perf_counter()
-                        check_status(step, await client.request(step.method, large_path, **req_kwargs))
+                        check_status(step, await client.request(step.method, large_path, **large_kw))
                         latencies.append((time.perf_counter() - t1) * 1000.0)
 
                     # Capture EXPLAIN JSON plans via auto_explain
                     plans = await _capture_auto_explain(
-                        pg_cfg, dbname, client, step.method, large_path, headers, body
+                        pg_cfg, dbname, client, step.method, large_path, headers, capture_body
                     )
                     top_node = None
                     max_ratio = 0.0
@@ -237,6 +262,7 @@ async def run_s2_scale_explain(
                     ):
                         # Strip newlines for compact evidence.
                         compact_sql = re.sub(r"\s+", " ", hot_sql_raw).strip()[:160]
+                        label = step.attack.limit_body_path if use_body_limit else step.attack.limit_param
                         findings.append(
                             Finding(
                                 id=fid_n1,
@@ -244,10 +270,10 @@ async def run_s2_scale_explain(
                                 suite="s2_scale_explain",
                                 severity="high",
                                 endpoint=endpoint_key,
-                                trigger=f"{step.method} {large_path} (vs {step.attack.limit_param}={small_n})",
+                                trigger=f"{step.method} {large_path} ({label}={large_n} vs {small_n})",
                                 evidence=(
-                                    f"{step.attack.limit_param}={small_n} -> {q_small}q; "
-                                    f"{step.attack.limit_param}={large_n} -> {q_large}q "
+                                    f"{label}={small_n} -> {q_small}q; "
+                                    f"{label}={large_n} -> {q_large}q "
                                     f"(rows={low}/{high}, slope={slope:.2f}); status={resp_large.status_code}; "
                                     f"p95={_percentile(latencies, 95)}ms"
                                 ),
@@ -280,7 +306,7 @@ async def run_s2_scale_explain(
                     latencies = []
                     before = snapshot_pg_stat_statements(dsn)
                     t0 = time.perf_counter()
-                    check_status(step, await client.request(step.method, resolved_path, **req_kwargs))
+                    check_status(step, await client.request(step.method, resolved_path, **_req_kwargs()))
                     latencies.append((time.perf_counter() - t0) * 1000.0)
                     after = snapshot_pg_stat_statements(dsn)
                     q_count, shared_b, temp_b, _ = diff_pg_stat_statements(before, after)

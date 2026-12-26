@@ -77,6 +77,23 @@ def extract_json_path(data: Any, expr: str) -> Any:
     return cur
 
 
+def set_json_path(body: Any, path: str, value: Any) -> dict[str, Any]:
+    """Return a deep copy of body with a dotted JSON path set to value."""
+    parts = [p.strip() for p in path.removeprefix("$.").split(".") if p.strip()]
+    if not parts:
+        raise ValueError(f"Invalid JSON body path: {path!r}")
+    out = copy.deepcopy(body) if isinstance(body, dict) else {}
+    cur: dict[str, Any] = out
+    for seg in parts[:-1]:
+        nxt = cur.get(seg)
+        if not isinstance(nxt, dict):
+            nxt = {}
+            cur[seg] = nxt
+        cur = nxt
+    cur[parts[-1]] = value
+    return out
+
+
 def _convert_pg_params(sql_text: str, params: list[Any]) -> tuple[str, list[Any]]:
     ordered: list[Any] = []
 
@@ -85,7 +102,12 @@ def _convert_pg_params(sql_text: str, params: list[Any]) -> tuple[str, list[Any]
         ordered.append(params[idx] if 0 <= idx < len(params) else None)
         return "%s"
 
-    converted = _PG_PARAM_RE.sub(_repl, sql_text)
+    # Escape literal '%' (e.g. LIKE 'race-%') before inserting '%s' placeholders so psycopg
+    # treats them as literal characters when parameters are bound.
+    escaped = sql_text.replace("%", "%%")
+    converted = _PG_PARAM_RE.sub(_repl, escaped)
+    if not ordered:
+        return sql_text, []
     return converted, ordered
 
 
@@ -155,7 +177,7 @@ def check_invariants(
             for inv in invariants:
                 resolved_params = [resolve_template(p, ctx) for p in inv.params]
                 stmt, ordered = _convert_pg_params(inv.sql, resolved_params)
-                cur.execute(stmt, ordered)
+                cur.execute(stmt, ordered or None)
                 row = cur.fetchone()
                 actual = row[0] if row else None
                 expected = resolve_template(inv.expect, ctx)

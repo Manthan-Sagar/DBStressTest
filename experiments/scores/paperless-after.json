@@ -1,0 +1,341 @@
+{
+  "engineTree": "7d7ebccec75f10d571ef4de641db9dfadd09351e",
+  "target": "53e5bf00b0c128b4b97abf112851c0448d22293c",
+  "packetBytes": 700,
+  "status": "FAIL",
+  "runId": "53e5bf0-20261226T103739Z",
+  "pgVersion": "16.16",
+  "scaleRows": 15865,
+  "durationMs": 74750,
+  "summary": {
+    "bugs": 1,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [
+    {
+      "id": "pagination_overlap_d3edfd40",
+      "flow_id": "docs_tag_name_pages",
+      "status": "CONFIRMED",
+      "repro_confirm": "2/2"
+    }
+  ],
+  "metrics": [
+    {
+      "p50Ms": 251.96,
+      "p95Ms": 271.99,
+      "p99Ms": 271.99,
+      "queries": 16,
+      "sharedBlocks": 1367,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 274.81,
+      "p95Ms": 289.97,
+      "p99Ms": 289.97,
+      "queries": 16,
+      "sharedBlocks": 1987,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 361.42,
+      "p95Ms": 388.28,
+      "p99Ms": 388.28,
+      "queries": 16,
+      "sharedBlocks": 2897,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 309.18,
+      "p95Ms": 350.19,
+      "p99Ms": 350.19,
+      "queries": 16,
+      "sharedBlocks": 1855,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 308.93,
+      "p95Ms": 450.98,
+      "p99Ms": 450.98,
+      "queries": 16,
+      "sharedBlocks": 1811,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 307.47,
+      "p95Ms": 312.13,
+      "p99Ms": 312.13,
+      "queries": 16,
+      "sharedBlocks": 6524,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 324.03,
+      "p95Ms": 325.87,
+      "p99Ms": 325.87,
+      "queries": 16,
+      "sharedBlocks": 22494,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 178.21,
+      "p95Ms": 183.73,
+      "p99Ms": 183.73,
+      "queries": 9,
+      "sharedBlocks": 944,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 5,
+      "repeated": []
+    },
+    {
+      "flow": "docs_all",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        16,
+        16
+      ],
+      "slope": 0.0,
+      "plans": 16
+    },
+    {
+      "flow": "docs_tags_all",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        16,
+        16
+      ],
+      "slope": 0.0,
+      "plans": 16
+    },
+    {
+      "flow": "docs_tags_all_3",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        16,
+        16
+      ],
+      "slope": 0.0,
+      "plans": 16
+    },
+    {
+      "flow": "docs_tags_in",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        16,
+        16
+      ],
+      "slope": 0.0,
+      "plans": 16
+    },
+    {
+      "flow": "docs_tags_none",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        16,
+        16
+      ],
+      "slope": 0.0,
+      "plans": 16
+    },
+    {
+      "flow": "docs_inbox",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        16,
+        16
+      ],
+      "slope": 0.0,
+      "plans": 16
+    },
+    {
+      "flow": "docs_tag_name",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        16,
+        16
+      ],
+      "slope": 0.0,
+      "plans": 16
+    },
+    {
+      "flow": "tags_list",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        12
+      ],
+      "queries": [
+        9,
+        9
+      ],
+      "slope": 0.0,
+      "plans": 9
+    },
+    {
+      "flow": "docs_all_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "docs_tags_all_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "docs_tags_in_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "docs_inbox_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "docs_tag_name_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 45,
+      "duplicateIds": 44,
+      "positionParam": "page",
+      "uniqueIds": true
+    }
+  ]
+}

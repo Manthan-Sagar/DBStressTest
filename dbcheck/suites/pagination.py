@@ -10,6 +10,7 @@ import httpx
 
 from dbcheck.analyze.fingerprint import make_finding_id
 from dbcheck.config.schema import AttackSpec, Finding, FlowStep
+from dbcheck.suites.cursor import cursor_pages
 from dbcheck.suites.flow_executor import check_status, set_query_param
 
 _MAX_SAMPLE_IDS = 5
@@ -123,14 +124,18 @@ async def _sweep_pages(
     prev_keys: list[tuple[str, Any]] | None = None
     prev_offset = 0
 
-    for page_idx in range(cfg.max_pages):
+    cursor_responses = None
+    if cfg.cursor_param:
+        cursor_responses = await cursor_pages(client, step, resolved_path, headers, called_endpoints, cfg)
+    for page_idx in range(len(cursor_responses) if cursor_responses is not None else cfg.max_pages):
         offset = cfg.position(page_idx)
-        url = set_query_param(resolved_path, cfg.limit_param, cfg.page_size)
-        url = set_query_param(url, cfg.position_param, offset)
-        called_endpoints.append((step.method, url))
-
-        resp = await client.get(url, headers=headers)
-        check_status(step, resp)
+        if cursor_responses is None:
+            url = set_query_param(resolved_path, cfg.limit_param, cfg.page_size)
+            url = set_query_param(url, cfg.position_param, offset)
+            called_endpoints.append((step.method, url))
+            resp = check_status(step, await client.get(url, headers=headers))
+        else:
+            resp = cursor_responses[page_idx]
         entries = _extract_page_entries(step.id, resp, cfg, offset)
 
         if page_idx == 0 and not entries:
@@ -140,7 +145,7 @@ async def _sweep_pages(
             )
 
         # Probe one more page after a short first response to catch a silently capped limit.
-        if page_idx == 1 and len(pages[0][1]) < cfg.page_size:
+        if not cfg.cursor_param and page_idx == 1 and len(pages[0][1]) < cfg.page_size:
             if entries:
                 raise RuntimeError(
                     f"{step.id}: {cfg.position_param}={cfg.position(0)} returned {len(pages[0][1])}<{cfg.page_size} "
@@ -179,7 +184,7 @@ async def _sweep_pages(
 
         prev_keys = page_keys
         prev_offset = offset
-        if page_idx and len(entries) < cfg.page_size:
+        if not cfg.cursor_param and page_idx and len(entries) < cfg.page_size:
             break
 
     if len(pages) < 2:
@@ -215,7 +220,9 @@ async def check_pagination(
         raise RuntimeError(f"{step.id}: pagination requires GET")
     if not cfg.identity.strip() or not cfg.limit_param.strip() or not cfg.position_param.strip():
         raise RuntimeError(f"{step.id}: identity and parameter names cannot be blank")
-    if cfg.limit_param == cfg.position_param:
+    if bool(cfg.cursor_path) != bool(cfg.cursor_param) or (cfg.cursor_param and cfg.page_param):
+        raise RuntimeError(f"{step.id}: use cursorParam and cursorPath together without pageParam")
+    if cfg.limit_param == (cfg.cursor_param or cfg.position_param):
         raise RuntimeError(f"{step.id}: limit_param and offset_param must differ")
     if any(not part.strip() for part in cfg.results_path.split(".")):
         raise RuntimeError(f"{step.id}: invalid results_path")
@@ -224,7 +231,7 @@ async def check_pagination(
         probes.append({"flow": flow_id, "step": step.id, "mode": "pagination",
                        "pageLengths": [len(entries) for _, entries in first.pages],
                        "distinctIds": first.distinct_ids, "duplicateIds": len(first.duplicate_ids),
-                       "positionParam": cfg.position_param, "uniqueIds": cfg.unique_ids})
+                       "positionParam": cfg.cursor_param or cfg.position_param, "uniqueIds": cfg.unique_ids})
     if not first.overlap_pairs:
         return []
 
@@ -269,7 +276,7 @@ async def check_pagination(
             metrics={
                 "pageSize": cfg.page_size,
                 "pagesFetched": len(second.pages),
-                ("pages" if cfg.page_param else "offsets"): offsets,
+                ("pages" if cfg.page_param or cfg.cursor_param else "offsets"): offsets,
                 "totalPositions": second.total_positions,
                 "distinctIds": second.distinct_ids,
                 "duplicateCount": dup_count,

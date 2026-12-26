@@ -87,6 +87,8 @@ class AttackSpec(BaseModel):
     small_limit: int = Field(default=5, alias="smallLimit")
     large_limit: int = Field(default=50, alias="largeLimit")
     limit_param: str = Field(default="limit", alias="limitParam")
+    cursor_param: str | None = Field(default=None, alias="cursorParam", min_length=1)
+    cursor_path: str | None = Field(default=None, alias="cursorPath", min_length=1)
     page_param: str | None = Field(default=None, alias="pageParam", min_length=1)
     page_start: int = Field(default=1, alias="pageStart", strict=True, ge=0, le=1)
     unique_ids: bool = Field(default=False, alias="uniqueIds", strict=True)
@@ -103,9 +105,13 @@ class AttackSpec(BaseModel):
 
     @property
     def position_param(self) -> str:
+        if self.cursor_param:
+            return "page"
         return self.page_param or self.offset_param
 
     def position(self, page_index: int) -> int:
+        if self.cursor_param:
+            return 1 + page_index
         return self.page_start + page_index if self.page_param else page_index * self.page_size
 
     model_config = ConfigDict(populate_by_name=True)

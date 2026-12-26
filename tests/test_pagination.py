@@ -376,3 +376,24 @@ async def test_numbered_pages_and_opt_in_within_page_duplicates(first, strict):
         assert finding.metrics["duplicateCount"] == 1
         assert "within page" in finding.evidence
         assert "offset" not in finding.trigger
+
+
+@pytest.mark.asyncio
+async def test_cursor_follows_returned_value_on_short_pages():
+    seen = []
+
+    def handler(request):
+        cursor = int(request.url.params["since"])
+        seen.append(cursor)
+        ids, nxt = {100: ([99, 80], 80), 80: ([78, 51], 51), 51: ([51, 41], 0)}[cursor]
+        return httpx.Response(200, json={"messages": [{"id": n} for n in ids], "paging": {"since": nxt}})
+
+    step = _make_step(path="/message?since=100", cursorParam="since",
+                      cursorPath="paging.since", resultsPath="messages", maxPages=10)
+    probes = []
+    async with _client(handler) as client:
+        finding, = await check_pagination(client, step, "messages", step.path, {}, [], probes=probes)
+    assert seen == [100, 80, 51] * 2
+    assert finding.metrics["pages"] == [1, 2, 3]
+    assert finding.metrics["overlapPairs"] == [[2, 3]]
+    assert probes[0]["positionParam"] == "since"

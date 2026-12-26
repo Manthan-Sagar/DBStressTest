@@ -27,7 +27,7 @@ def prepare() -> None:
         "postgres": {"containerName": "dbcheck-gotify-pg16", "port": 55437},
         "app": {
             "startCommand": cmd + " serve",
-            "startupTimeoutMs": 60000,
+            "startupTimeoutMs": 300000,
             "healthPath": "/health",
         },
         "migrations": {"command": cmd + " migrate", "timeoutMs": 120000},
@@ -54,6 +54,7 @@ def prepare() -> None:
                         "headers": client_headers,
                         "attack": {
                             "mode": "dual_limit",
+                            "resultsPath": "messages",
                             "limitParam": "limit",
                             "smallLimit": 5,
                             "largeLimit": 50,
@@ -71,6 +72,7 @@ def prepare() -> None:
                         "headers": client_headers,
                         "attack": {
                             "mode": "dual_limit",
+                            "resultsPath": "messages",
                             "limitParam": "limit",
                             "smallLimit": 5,
                             "largeLimit": 50,
@@ -143,6 +145,18 @@ def prepare() -> None:
                 ],
             },
         ]
+        checks.append({
+                "id": "messages_cursor",
+                "steps": [{
+                    "id": "history",
+                    "path": "/message?since=20001",
+                    "method": "GET",
+                    "headers": client_headers,
+                    "attack": {"mode": "pagination", "cursorParam": "since",
+                               "cursorPath": "paging.since", "resultsPath": "messages",
+                               "pageSize": 200, "maxPages": 100, "uniqueIds": True},
+                }],
+            })
         flows.write_text(
             json.dumps({"schemaHash": digest, "flows": checks}, indent=2) + "\n",
             encoding="utf-8",

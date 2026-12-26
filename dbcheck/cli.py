@@ -168,7 +168,11 @@ def init(
             timeout_ms=cfg.migrations.timeout_ms,
         )
         schema = introspect_schema(build_dsn(pg_cfg, tmp_db))
-        routes = discover_routes(repo_root)
+        routes = discover_routes(
+            repo_root,
+            openapi_file=cfg.app.openapi_file,
+            openapi_url=cfg.app.openapi_url,
+        )
         brief = render_init_brief(schema, routes)
         brief_path = repo_root / "dbcheck.init.md"
         brief_path.write_text(brief, encoding="utf-8")
@@ -344,6 +348,7 @@ _MODES = {
     "deadlock_40p01": {"deadlock_pair"},
     "n_plus_one": {"dual_limit"},
     "pagination_overlap": {"pagination"},
+    "pagination_mismatch": {"pagination"},
     "total_mismatch": {"pagination"},
     "high_filter_rejection": {"dual_limit", "explain_probe"},
     "seq_scan_missing_index": {"dual_limit", "explain_probe"},

@@ -79,6 +79,13 @@ postgresVersion: `16.16`
 - UNIQUE (`user_id`)
 - INDEX UNIQUE `wallets_user_id_key` (user_id)
 
+## Schema Lints
+- UNINDEXED_FK: `orders` (user_id) -> `users` (id)
+- UNINDEXED_FK: `orgs` (owner_id) -> `users` (id)
+- UNINDEXED_FK: `users` (primary_org_id) -> `orgs` (id)
+- UNINDEXED_FK: `users` (referred_by_id) -> `users` (id)
+- UNINDEXED_FK: `wallet_ledger` (wallet_id) -> `wallets` (id)
+
 ## Discovered HTTP Routes
 - `GET /api/orders` (`app.py:189`)
 - `POST /api/orders` (`app.py:250`)
@@ -99,6 +106,6 @@ postgresVersion: `16.16`
 - Attach `attack` modes where relevant: `same_key_burst`, `deadlock_pair`, `dual_limit`, `explain_probe`, `boundary`, `cascade_delete`, `pool_leak`.
 - For a burst invariant use "expect":"${accepted}" to match successful writes, or "${concurrency}" for all workers. Set workerVars to one dictionary per worker for distinct inputs. Use invariantClass="invariant_violation" for business rules other than lost updates.
 - For dual_limit set resultsPath to the returned array (e.g. "items", "data.results" or "$"). Both probes must return a positive and increasing number of items. For POST/PUT/PATCH endpoints reading the limit from JSON, set limitBodyPath (e.g. "limit" or "variables.first").
-- For stable offset lists with unique IDs use `"attack":{"mode":"pagination","resultsPath":"results","identity":"id","pageSize":10,"maxPages":3}`. Set limitParam and offsetParam for other parameter names. For scalar cursors use cursorParam and cursorPath (e.g. since and paging.since). For numbered pages use pageParam instead of offsetParam (pageStart defaults to 1). Enable uniqueIds only if each entity may occur once, including within a page. Optionally set totalPath and totalSql together to verify API totals against SQL.
+- For stable offset lists with unique IDs use `"attack":{"mode":"pagination","resultsPath":"results","identity":"id","pageSize":10,"maxPages":3}`. Set limitParam and offsetParam for other parameter names. For scalar cursors use cursorParam and cursorPath (or cursorBodyPath + limitBodyPath on POST/GraphQL). For numbered pages use pageParam (or pageBodyPath on POST). Enable uniqueIds only if each entity may occur once, including within a page. Optionally set totalPath + totalSql to verify API totals and expectedIdsSql to verify ordered completeness (catching cursor skips and soft-delete leaks).
 - Verify routes and authentication against the app. Static discovery can miss dynamic registrations.
 - For migration-created data, configure seed.customSeedCommand to populate the managed template instead of generic COPY. The command must handle each requested DBCHECK_TEMPLATE (scale or boundary).

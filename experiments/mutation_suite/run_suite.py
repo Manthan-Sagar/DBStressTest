@@ -65,12 +65,14 @@ def setup_repo() -> Path:
         {
             "id": "cursor_skip_bug",
             "steps": [{"id": "p", "method": "GET", "path": "/feed/cursor-skip-bug",
-                       "attack": {"mode": "pagination", "cursorParam": "cursor", "cursorPath": "paging.next", "limitParam": "limit", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 20, "maxPages": 4}}],
+                       "attack": {"mode": "pagination", "cursorParam": "cursor", "cursorPath": "paging.next", "limitParam": "limit", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 20, "maxPages": 4,
+                                  "expectedIdsSql": "SELECT id FROM items WHERE deleted_at IS NULL ORDER BY id DESC"}}],
         },
         {
             "id": "cursor_clean",
             "steps": [{"id": "p", "method": "GET", "path": "/feed/cursor-clean",
-                       "attack": {"mode": "pagination", "cursorParam": "cursor", "cursorPath": "paging.next", "limitParam": "limit", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 20, "maxPages": 4}}],
+                       "attack": {"mode": "pagination", "cursorParam": "cursor", "cursorPath": "paging.next", "limitParam": "limit", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 20, "maxPages": 4,
+                                  "expectedIdsSql": "SELECT id FROM items WHERE deleted_at IS NULL ORDER BY id DESC"}}],
         },
         {
             "id": "redeem_bug",
@@ -113,7 +115,8 @@ def setup_repo() -> Path:
         {
             "id": "soft_delete_bug",
             "steps": [{"id": "p", "method": "GET", "path": "/items/soft-delete-bug",
-                       "attack": {"mode": "pagination", "pageParam": "page", "limitParam": "page_size", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 30, "maxPages": 4}}],
+                       "attack": {"mode": "pagination", "pageParam": "page", "limitParam": "page_size", "resultsPath": "results", "identity": "id", "uniqueIds": True, "pageSize": 30, "maxPages": 4,
+                                  "expectedIdsSql": "SELECT id FROM items WHERE deleted_at IS NULL ORDER BY id DESC"}}],
         },
         {
             "id": "wrong_total_bug",

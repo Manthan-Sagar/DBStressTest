@@ -16,6 +16,7 @@ class PostgresConfig(BaseModel):
     user: str = "dbcheck"
     password: str = "dbcheck_local_only"
     extensions: list[str] = Field(default_factory=lambda: ["pg_stat_statements"])
+    log_file: str | None = Field(default=None, alias="logFile")
     allow_remote_disposable: bool = Field(default=False, alias="allowRemoteDisposable")
 
     model_config = ConfigDict(populate_by_name=True)
@@ -33,6 +34,8 @@ class AppConfig(BaseModel):
     start_command: str = Field(alias="startCommand")
     health_path: str = Field(default="/health", alias="healthPath")
     startup_timeout_ms: int = Field(default=15000, alias="startupTimeoutMs")
+    openapi_file: str | None = Field(default=None, alias="openapiFile")
+    openapi_url: str | None = Field(default=None, alias="openapiUrl")
     env: dict[str, str] = Field(default_factory=dict)
 
     model_config = ConfigDict(populate_by_name=True)
@@ -92,12 +95,15 @@ class AttackSpec(BaseModel):
     limit_param: str = Field(default="limit", alias="limitParam")
     limit_body_path: str | None = Field(default=None, alias="limitBodyPath", min_length=1)
     cursor_param: str | None = Field(default=None, alias="cursorParam", min_length=1)
+    cursor_body_path: str | None = Field(default=None, alias="cursorBodyPath", min_length=1)
     cursor_path: str | None = Field(default=None, alias="cursorPath", min_length=1)
     page_param: str | None = Field(default=None, alias="pageParam", min_length=1)
+    page_body_path: str | None = Field(default=None, alias="pageBodyPath", min_length=1)
     page_start: int = Field(default=1, alias="pageStart", strict=True, ge=0, le=1)
     unique_ids: bool = Field(default=False, alias="uniqueIds", strict=True)
     total_path: str | None = Field(default=None, alias="totalPath", min_length=1)
     total_sql: str | None = Field(default=None, alias="totalSql", min_length=1)
+    expected_ids_sql: str | None = Field(default=None, alias="expectedIdsSql", min_length=1)
     offset_param: str = Field(default="offset", alias="offsetParam", min_length=1)
     results_path: str = Field(default="results", alias="resultsPath", min_length=1)
     identity: str = Field(default="id", min_length=1)
@@ -111,14 +117,14 @@ class AttackSpec(BaseModel):
 
     @property
     def position_param(self) -> str:
-        if self.cursor_param:
+        if self.cursor_param or self.cursor_body_path:
             return "page"
-        return self.page_param or self.offset_param
+        return self.page_param or self.page_body_path or self.offset_param
 
     def position(self, page_index: int) -> int:
-        if self.cursor_param:
+        if self.cursor_param or self.cursor_body_path:
             return 1 + page_index
-        return self.page_start + page_index if self.page_param else page_index * self.page_size
+        return self.page_start + page_index if (self.page_param or self.page_body_path) else page_index * self.page_size
 
     model_config = ConfigDict(populate_by_name=True)
 

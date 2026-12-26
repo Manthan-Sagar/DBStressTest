@@ -72,6 +72,7 @@ class SchemaInfo:
     tables: dict[str, TableInfo]
     schema_hash: str
     pg_version: str
+    lints: list[str] = field(default_factory=list)
 
 
 def _compute_schema_hash(tables: dict[str, TableInfo]) -> str:
@@ -337,11 +338,72 @@ def introspect_schema(dsn: str, target_schema: str = "public") -> SchemaInfo:
             for relname, tgname in cur.fetchall():
                 tables[str(relname)].triggers.append(str(tgname))
 
+            # Schema lints (excluded from schema_hash for backward compatibility).
+            lints = _compute_schema_lints(cur, target_schema, tables, attnum_map)
+
     return SchemaInfo(
         tables=tables,
         schema_hash=_compute_schema_hash(tables),
         pg_version=pg_version,
+        lints=lints,
     )
+
+
+def _compute_schema_lints(
+    cur: psycopg.Cursor[Any],
+    target_schema: str,
+    tables: dict[str, TableInfo],
+    attnum_map: dict[tuple[int, int], str],
+) -> list[str]:
+    """Flag common schema risks directly from pg_catalog without hitting HTTP."""
+    lints: list[str] = []
+    cur.execute("SHOW server_version_num")
+    ver_row = cur.fetchone()
+    has_nnd = bool(ver_row and int(ver_row[0]) >= 150000)
+
+    nnd_col = "ix.indnullsnotdistinct" if has_nnd else "false"
+    cur.execute(
+        f"""
+        SELECT t.oid, t.relname, i.relname, ix.indkey, {nnd_col}, ix.indpred IS NOT NULL
+        FROM pg_index ix
+        JOIN pg_class t ON t.oid = ix.indrelid
+        JOIN pg_class i ON i.oid = ix.indexrelid
+        JOIN pg_namespace n ON n.oid = t.relnamespace
+        WHERE n.nspname = %s
+          AND t.relkind = 'r'
+          AND t.relname <> %s
+          AND ix.indisunique
+          AND NOT ix.indisprimary
+        ORDER BY t.relname, i.relname
+        """,
+        (target_schema, MARKER_TABLE),
+    )
+    for relid, relname, idx_name, indkey, nulls_not_distinct, is_partial in cur.fetchall():
+        tbl = tables.get(str(relname))
+        if not tbl or nulls_not_distinct or is_partial:
+            continue
+        key_nums = [int(k) for k in str(indkey).split() if int(k) > 0]
+        cols = [attnum_map[(int(relid), k)] for k in key_nums if (int(relid), k) in attnum_map]
+        col_map = {c.name: c for c in tbl.columns}
+        nullable = [c for c in cols if c in col_map and not col_map[c].not_null]
+        if nullable:
+            lints.append(
+                f"UNIQUE_NULLS_DISTINCT: `{relname}.{idx_name}` ({', '.join(cols)}) "
+                f"allows duplicate NULLs on ({', '.join(nullable)})"
+            )
+
+    for tbl_name in sorted(tables):
+        tbl = tables[tbl_name]
+        idx_prefixes = [ix.columns for ix in tbl.indexes if ix.columns]
+        for fk in tbl.foreign_keys:
+            if not fk.columns:
+                continue
+            if not any(pref[: len(fk.columns)] == fk.columns for pref in idx_prefixes):
+                lints.append(
+                    f"UNINDEXED_FK: `{tbl_name}` ({', '.join(fk.columns)}) -> "
+                    f"`{fk.ref_table}` ({', '.join(fk.ref_columns)})"
+                )
+    return lints
 
 
 def snapshot_table_stats(dsn: str, target_schema: str = "public") -> dict[str, dict[str, int]]:

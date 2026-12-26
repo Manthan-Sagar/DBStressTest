@@ -22,6 +22,7 @@ from dbcheck.config.schema import (
 )
 from dbcheck.runtime.docker_pg import (
     emit_log_marker,
+    explain_generic_queries,
     read_logs_between_markers,
     set_auto_explain_min_duration,
 )
@@ -46,7 +47,7 @@ async def _capture_auto_explain(
     headers: dict[str, Any],
     body: Any,
 ) -> list[dict[str, Any]]:
-    if pg_cfg.mode != "docker":
+    if pg_cfg.mode != "docker" and not pg_cfg.log_file:
         return []
     tok = uuid.uuid4().hex[:8]
     start_marker = f"s2s_{tok}"
@@ -62,7 +63,9 @@ async def _capture_auto_explain(
             kwargs["json"] = body
         await client.request(method, path, **kwargs)
         emit_log_marker(pg_cfg, end_marker, dbname=dbname)
-        return read_logs_between_markers(pg_cfg.container_name, start_marker, end_marker)
+        return read_logs_between_markers(
+            pg_cfg.container_name, start_marker, end_marker, log_file=pg_cfg.log_file
+        )
     finally:
         set_auto_explain_min_duration(pg_cfg, "250ms")
 
@@ -142,13 +145,13 @@ async def run_s2_scale_explain(
                 endpoint_key = f"{step.method} {step.path}"
                 resolved_path = str(resolve_template(step.path, ctx))
                 headers = resolve_template(step.headers, ctx)
+                body = resolve_template(step.body, ctx) if step.body is not None else None
                 if step.attack.mode == "pagination":
                     findings.extend(await check_pagination(
                         client, step, flow.id, resolved_path, headers, called_endpoints,
-                        probes=probes, dsn=dsn,
+                        probes=probes, dsn=dsn, base_body=body if isinstance(body, dict) else None,
                     ))
                     continue
-                body = resolve_template(step.body, ctx) if step.body is not None else None
                 use_body_limit = (
                     step.attack.mode == "dual_limit"
                     and step.attack.limit_body_path is not None
@@ -222,10 +225,15 @@ async def run_s2_scale_explain(
                         check_status(step, await client.request(step.method, large_path, **large_kw))
                         latencies.append((time.perf_counter() - t1) * 1000.0)
 
-                    # Capture EXPLAIN JSON plans via auto_explain
+                    # Capture EXPLAIN JSON plans via auto_explain, falling back to PG16 GENERIC_PLAN.
                     plans = await _capture_auto_explain(
                         pg_cfg, dbname, client, step.method, large_path, headers, capture_body
                     )
+                    plan_source = "auto_explain" if plans else "none"
+                    if not plans and per_q and dsn:
+                        plans = explain_generic_queries(dsn, per_q)
+                        if plans:
+                            plan_source = "generic_explain"
                     top_node = None
                     max_ratio = 0.0
                     plan_shared = 0
@@ -250,10 +258,19 @@ async def run_s2_scale_explain(
                     )
 
                     if probes is not None:
-                        probes.append({"flow": flow.id, "step": step.id, "mode": "dual_limit",
-                                       "requested": [small_n, large_n], "returned": [low, high],
-                                       "queries": [q_small, q_large],
-                                       "slope": round(slope, 3), "plans": len(plans)})
+                        probe_entry: dict[str, Any] = {
+                            "flow": flow.id, "step": step.id, "mode": "dual_limit",
+                            "requested": [small_n, large_n], "returned": [low, high],
+                            "queries": [q_small, q_large],
+                            "slope": round(slope, 3), "plans": len(plans),
+                            "planSource": plan_source,
+                        }
+                        if plan_source != "auto_explain" and per_q:
+                            probe_entry["topQueries"] = [
+                                {"calls": q["calls"], "sql": re.sub(r"\s+", " ", q["query"]).strip()[:140]}
+                                for q in per_q[:5]
+                            ]
+                        probes.append(probe_entry)
                     hot_sql_raw = per_q[0]["query"] if per_q else ""
                     hot_sql_norm = normalize_sql(hot_sql_raw) if hot_sql_raw else ""
                     fid_n1 = make_finding_id("n_plus_one", endpoint_key, hot_sql_norm)

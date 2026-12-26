@@ -19,17 +19,45 @@ class RouteInfo:
     source: str
 
 
-def _scan_openapi(repo_root: Path) -> list[RouteInfo]:
+def _openapi_routes_from_dict(data: dict, source: str) -> list[RouteInfo]:
     routes: list[RouteInfo] = []
-    for filename in ("openapi.json", "swagger.json"):
-        path = repo_root / filename
-        if not path.is_file():
+    for route_path, methods in (data.get("paths") or {}).items():
+        if not isinstance(methods, dict):
             continue
+        for method in methods:
+            if method.lower() in HTTP_METHODS:
+                routes.append(RouteInfo(method=method.upper(), path=route_path, source=source))
+    return routes
+
+
+def _scan_openapi(
+    repo_root: Path,
+    openapi_file: str | None = None,
+    openapi_url: str | None = None,
+) -> list[RouteInfo]:
+    routes: list[RouteInfo] = []
+    candidates = [
+        "openapi.json",
+        "swagger.json",
+        "docs/openapi.json",
+        "api/openapi.json",
+    ]
+    if openapi_file:
+        candidates.insert(0, openapi_file)
+    seen_files: set[Path] = set()
+    for filename in candidates:
+        path = (repo_root / filename).resolve()
+        if path in seen_files or not path.is_file():
+            continue
+        seen_files.add(path)
         data = json.loads(path.read_text(encoding="utf-8"))
-        for route_path, methods in (data.get("paths") or {}).items():
-            for method in methods:
-                if method.lower() in HTTP_METHODS:
-                    routes.append(RouteInfo(method=method.upper(), path=route_path, source=filename))
+        routes.extend(_openapi_routes_from_dict(data, filename))
+    if openapi_url:
+        import httpx
+
+        resp = httpx.get(openapi_url, timeout=10.0, trust_env=False)
+        resp.raise_for_status()
+        routes.extend(_openapi_routes_from_dict(resp.json(), openapi_url))
     return routes
 
 
@@ -99,13 +127,18 @@ def _scan_js_routes(repo_root: Path) -> list[RouteInfo]:
     return routes
 
 
-def discover_routes(repo_root: Path) -> list[RouteInfo]:
+def discover_routes(
+    repo_root: Path,
+    *,
+    openapi_file: str | None = None,
+    openapi_url: str | None = None,
+) -> list[RouteInfo]:
     """Return deduplicated HTTP routes discovered without importing target app code."""
     from dbcheck.introspect.django_routes import scan_django_drf_routes
 
     seen: set[tuple[str, str]] = set()
     all_routes = (
-        _scan_openapi(repo_root)
+        _scan_openapi(repo_root, openapi_file=openapi_file, openapi_url=openapi_url)
         + _scan_fastapi_ast(repo_root)
         + _scan_js_routes(repo_root)
         + scan_django_drf_routes(repo_root)

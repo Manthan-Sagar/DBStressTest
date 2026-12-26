@@ -9,13 +9,15 @@ from urllib.parse import parse_qsl, urlsplit
 import httpx
 
 from dbcheck.config.schema import FlowStep
-from dbcheck.suites.flow_executor import check_status, set_query_param
+from dbcheck.suites.flow_executor import check_status, set_json_path, set_query_param
 
 
 class CursorConfig(Protocol):
-    cursor_param: str
+    cursor_param: str | None
+    cursor_body_path: str | None
     cursor_path: str
     limit_param: str
+    limit_body_path: str | None
     page_size: int
     max_pages: int
     results_path: str
@@ -49,17 +51,28 @@ def _parse_json_path(step_id: str, path: str, label: str, *, allow_root: bool) -
 
 
 def _validate_config(step: FlowStep, cfg: CursorConfig) -> tuple[list[str], list[str]]:
-    if step.method != "GET":
-        raise RuntimeError(f"{step.id}: cursor pagination requires GET")
-    if (
-        not isinstance(cfg.cursor_param, str)
-        or not cfg.cursor_param.strip()
-        or not isinstance(cfg.limit_param, str)
-        or not cfg.limit_param.strip()
-    ):
-        raise RuntimeError(f"{step.id}: cursor_param and limit_param cannot be blank")
-    if cfg.cursor_param == cfg.limit_param:
-        raise RuntimeError(f"{step.id}: limit_param and cursor_param must differ")
+    cursor_body_path = getattr(cfg, "cursor_body_path", None)
+    limit_body_path = getattr(cfg, "limit_body_path", None)
+    use_body = bool(cursor_body_path)
+    if use_body:
+        if step.method != "POST":
+            raise RuntimeError(f"{step.id}: cursorBodyPath requires POST")
+        if not limit_body_path:
+            raise RuntimeError(f"{step.id}: cursorBodyPath requires limitBodyPath")
+        if cursor_body_path == limit_body_path:
+            raise RuntimeError(f"{step.id}: limitBodyPath and cursorBodyPath must differ")
+    else:
+        if step.method != "GET":
+            raise RuntimeError(f"{step.id}: cursor pagination requires GET")
+        if (
+            not isinstance(cfg.cursor_param, str)
+            or not cfg.cursor_param.strip()
+            or not isinstance(cfg.limit_param, str)
+            or not cfg.limit_param.strip()
+        ):
+            raise RuntimeError(f"{step.id}: cursor_param and limit_param cannot be blank")
+        if cfg.cursor_param == cfg.limit_param:
+            raise RuntimeError(f"{step.id}: limit_param and cursor_param must differ")
     if isinstance(cfg.page_size, bool) or not isinstance(cfg.page_size, int) or cfg.page_size < 1:
         raise RuntimeError(f"{step.id}: page_size must be a positive integer")
     if isinstance(cfg.max_pages, bool) or not isinstance(cfg.max_pages, int) or cfg.max_pages < 1:
@@ -116,22 +129,38 @@ async def cursor_pages(
     headers: dict[str, Any],
     called_endpoints: list[tuple[str, str]],
     cfg: CursorConfig,
+    base_body: dict[str, Any] | None = None,
 ) -> list[httpx.Response]:
-    """Fetch up to cfg.max_pages responses using a scalar JSON cursor on resolved_path."""
+    """Fetch up to cfg.max_pages responses using a scalar JSON cursor on GET query or POST body."""
     results_segs, cursor_segs = _validate_config(step, cfg)
     _validate_relative_path(step.id, resolved_path)
 
-    base_path = set_query_param(resolved_path, cfg.limit_param, cfg.page_size)
-    parts = urlsplit(base_path)
-    seen_cursors = {
-        v for k, v in parse_qsl(parts.query, keep_blank_values=True) if k == cfg.cursor_param
-    }
+    use_body = bool(getattr(cfg, "cursor_body_path", None))
+    if use_body:
+        url = resolved_path
+        seen_cursors: set[str] = set()
+        next_val: Any = None
+    else:
+        assert cfg.cursor_param is not None
+        base_path = set_query_param(resolved_path, cfg.limit_param, cfg.page_size)
+        parts = urlsplit(base_path)
+        seen_cursors = {
+            v for k, v in parse_qsl(parts.query, keep_blank_values=True) if k == cfg.cursor_param
+        }
+        url = base_path
+        next_val = None
 
-    url = base_path
     responses: list[httpx.Response] = []
     for page_idx in range(cfg.max_pages):
         called_endpoints.append((step.method, url))
-        resp = await client.get(url, headers=headers)
+        if use_body:
+            assert cfg.limit_body_path and cfg.cursor_body_path
+            payload_body = set_json_path(base_body or {}, cfg.limit_body_path, cfg.page_size)
+            if page_idx > 0:
+                payload_body = set_json_path(payload_body, cfg.cursor_body_path, next_val)
+            resp = await client.post(url, headers=headers, json=payload_body)
+        else:
+            resp = await client.get(url, headers=headers)
         check_status(step, resp)
 
         try:
@@ -164,6 +193,10 @@ async def cursor_pages(
                 f"{step.id}: repeated cursor {next_cursor!r} at page {page_idx}"
             )
         seen_cursors.add(cursor_key)
-        url = set_query_param(base_path, cfg.cursor_param, next_cursor)
+        if use_body:
+            next_val = next_cursor
+        else:
+            assert cfg.cursor_param is not None
+            url = set_query_param(base_path, cfg.cursor_param, next_cursor)
 
     return responses

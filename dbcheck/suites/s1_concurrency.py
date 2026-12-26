@@ -100,11 +100,33 @@ async def _burst_trial(
             latencies.append((time.perf_counter() - t0) * 1000.0)
             return resp.status_code, resp.text[:240]
 
+        peak_active = 0
+
+        def _sample_active() -> int:
+            try:
+                with psycopg.connect(dsn, autocommit=True) as conn:
+                    return int(conn.execute(
+                        "SELECT count(*) FROM pg_stat_activity "
+                        "WHERE datname = current_database() AND pid <> pg_backend_pid() AND state = 'active'"
+                    ).fetchone()[0])
+            except Exception:
+                return 0
+
+        async def _probe_active() -> None:
+            nonlocal peak_active
+            if not dsn:
+                return
+            for _ in range(3):
+                await asyncio.sleep(0.01)
+                peak_active = max(peak_active, await asyncio.to_thread(_sample_active))
+
         tasks = [asyncio.create_task(_worker(*request)) for request in requests]
+        probe_task = asyncio.create_task(_probe_active())
         # Yield briefly so every task is awaiting the barrier before releasing simultaneously.
         await asyncio.sleep(0.02)
         barrier.set()
         results = await asyncio.gather(*tasks, return_exceptions=True)
+        await probe_task
 
         statuses: list[int] = []
         server_errors: list[str] = []
@@ -131,6 +153,7 @@ async def _burst_trial(
             "violations": violations,
             "latencies": latencies,
             "ctx": ctx,
+            "peakActiveSessions": peak_active,
         }
 
 
@@ -259,10 +282,15 @@ async def run_s1_concurrency(
                     base_url, dsn, flow, idx, step.attack.concurrency, called_endpoints
                 )
                 if probes is not None:
-                    probes.append({"flow": flow.id, "step": step.id, "mode": "same_key_burst",
-                                   "concurrency": step.attack.concurrency,
-                                   "accepted": sum(200 <= c < 300 for c in detail["statuses"]),
-                                   "invariants": len(flow.invariants), "violations": len(detail["violations"])})
+                    burst_probe: dict[str, Any] = {
+                        "flow": flow.id, "step": step.id, "mode": "same_key_burst",
+                        "concurrency": step.attack.concurrency,
+                        "accepted": sum(200 <= c < 300 for c in detail["statuses"]),
+                        "invariants": len(flow.invariants), "violations": len(detail["violations"]),
+                    }
+                    if step.attack.concurrency >= 2 and detail.get("peakActiveSessions", 0) < 2:
+                        burst_probe["singleActiveSession"] = True
+                    probes.append(burst_probe)
                 lats = detail.get("latencies", [])
                 metrics[endpoint_key] = EndpointMetric(
                     p50Ms=_percentile(lats, 50),

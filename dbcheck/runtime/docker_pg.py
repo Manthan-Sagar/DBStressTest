@@ -219,9 +219,29 @@ def emit_log_marker(cfg: PostgresConfig, marker: str, dbname: str = "postgres") 
             cur.execute(f"DO $$ BEGIN RAISE LOG 'dbcheck_marker:{safe}'; END $$;")
 
 
-def log_segment(container_name: str, start_marker: str, end_marker: str, tail: int = 5000) -> str:
-    res = _run_cmd(["docker", "logs", "--tail", str(tail), container_name], timeout=15)
-    combined = f"{res.stdout}\n{res.stderr}"
+def _read_tail_file(path: str, tail: int) -> str:
+    from collections import deque
+    from pathlib import Path
+
+    file_path = Path(path)
+    if not file_path.is_file():
+        return ""
+    with file_path.open("r", encoding="utf-8", errors="replace") as fh:
+        return "".join(deque(fh, maxlen=tail))
+
+
+def log_segment(
+    container_name: str,
+    start_marker: str,
+    end_marker: str,
+    tail: int = 5000,
+    log_file: str | None = None,
+) -> str:
+    if log_file:
+        combined = _read_tail_file(log_file, tail)
+    else:
+        res = _run_cmd(["docker", "logs", "--tail", str(tail), container_name], timeout=15)
+        combined = f"{res.stdout}\n{res.stderr}"
     start_token = f"dbcheck_marker:{start_marker}"
     end_token = f"dbcheck_marker:{end_marker}"
     start_idx = combined.rfind(start_token)
@@ -238,13 +258,22 @@ def read_logs_between_markers(
     start_marker: str,
     end_marker: str,
     tail: int = 5000,
+    log_file: str | None = None,
 ) -> list[dict[str, Any]]:
     """Extract auto_explain JSON plan documents logged between two markers."""
-    segment = log_segment(container_name, start_marker, end_marker, tail)
+    segment = (
+        log_segment(container_name, start_marker, end_marker, tail, log_file=log_file)
+        if log_file is not None
+        else log_segment(container_name, start_marker, end_marker, tail)
+    )
     if not segment and tail == 5000:
         # A single N+1 request can emit tens of thousands of auto_explain lines.
         # Bound the retry, and still require both unique markers.
-        segment = log_segment(container_name, start_marker, end_marker, 150_000)
+        segment = (
+            log_segment(container_name, start_marker, end_marker, 150_000, log_file=log_file)
+            if log_file is not None
+            else log_segment(container_name, start_marker, end_marker, 150_000)
+        )
     plans: list[dict[str, Any]] = []
     # Postgres emits: `LOG:  duration: 1.234 ms  plan:\n\t{ ... }\n`
     decoder = json.JSONDecoder()
@@ -273,4 +302,34 @@ def read_logs_between_markers(
                 obj["DurationMs"] = float(dur_match.group(1))
             plans.append(obj)
         pos = end_pos
+    return plans
+
+
+def explain_generic_queries(
+    dsn: str,
+    per_q: list[dict[str, Any]],
+    max_queries: int = 5,
+) -> list[dict[str, Any]]:
+    """Fallback using PG16 EXPLAIN (FORMAT JSON, GENERIC_PLAN) when log capture overflows."""
+    plans: list[dict[str, Any]] = []
+    if not dsn or not per_q:
+        return plans
+    with psycopg.connect(dsn, autocommit=False) as conn:
+        for entry in per_q[:max_queries]:
+            raw = str(entry.get("query") or "").strip().rstrip(";")
+            if not re.match(r"(?is)^(SELECT|WITH)\b", raw):
+                continue
+            try:
+                with conn.cursor() as cur:
+                    cur.execute("SET LOCAL statement_timeout = '2s'")
+                    cur.execute(f"EXPLAIN (FORMAT JSON, GENERIC_PLAN) {raw}", None)
+                    row = cur.fetchone()
+                conn.rollback()
+                if row and row[0] and isinstance(row[0], list) and isinstance(row[0][0], dict):
+                    doc = dict(row[0][0])
+                    doc["Query Text"] = raw
+                    plans.append(doc)
+            except Exception:
+                conn.rollback()
+                continue
     return plans

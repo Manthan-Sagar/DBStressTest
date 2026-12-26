@@ -12,7 +12,12 @@ import psycopg
 from dbcheck.analyze.fingerprint import make_finding_id
 from dbcheck.config.schema import AttackSpec, Finding, FlowStep
 from dbcheck.suites.cursor import cursor_pages
-from dbcheck.suites.flow_executor import check_status, extract_json_path, set_query_param
+from dbcheck.suites.flow_executor import (
+    check_status,
+    extract_json_path,
+    set_json_path,
+    set_query_param,
+)
 
 _MAX_SAMPLE_IDS = 5
 _MAX_EVIDENCE_PAIRS = 3
@@ -116,6 +121,7 @@ async def _sweep_pages(
     headers: dict[str, Any],
     called_endpoints: list[tuple[str, str]],
     cfg: AttackSpec,
+    base_body: dict[str, Any] | None = None,
 ) -> _SweepResult:
     pages: list[tuple[int, list[tuple[tuple[str, Any], Any]]]] = []
     first_seen: dict[tuple[str, Any], int] = {}
@@ -127,16 +133,27 @@ async def _sweep_pages(
     prev_offset = 0
     first_payload: Any = None
 
+    use_cursor = bool(cfg.cursor_param or cfg.cursor_body_path)
+    use_body_pages = bool(cfg.page_body_path)
     cursor_responses = None
-    if cfg.cursor_param:
-        cursor_responses = await cursor_pages(client, step, resolved_path, headers, called_endpoints, cfg)
+    if use_cursor:
+        cursor_responses = await cursor_pages(
+            client, step, resolved_path, headers, called_endpoints, cfg, base_body=base_body
+        )
     for page_idx in range(len(cursor_responses) if cursor_responses is not None else cfg.max_pages):
         offset = cfg.position(page_idx)
         if cursor_responses is None:
-            url = set_query_param(resolved_path, cfg.limit_param, cfg.page_size)
-            url = set_query_param(url, cfg.position_param, offset)
-            called_endpoints.append((step.method, url))
-            resp = check_status(step, await client.get(url, headers=headers))
+            if use_body_pages:
+                assert cfg.page_body_path and cfg.limit_body_path
+                payload_body = set_json_path(base_body or {}, cfg.limit_body_path, cfg.page_size)
+                payload_body = set_json_path(payload_body, cfg.page_body_path, offset)
+                called_endpoints.append((step.method, resolved_path))
+                resp = check_status(step, await client.post(resolved_path, headers=headers, json=payload_body))
+            else:
+                url = set_query_param(resolved_path, cfg.limit_param, cfg.page_size)
+                url = set_query_param(url, cfg.position_param, offset)
+                called_endpoints.append((step.method, url))
+                resp = check_status(step, await client.get(url, headers=headers))
         else:
             resp = cursor_responses[page_idx]
         entries = _extract_page_entries(step.id, resp, cfg, offset)
@@ -150,7 +167,7 @@ async def _sweep_pages(
             )
 
         # Probe one more page after a short first response to catch a silently capped limit.
-        if not cfg.cursor_param and page_idx == 1 and len(pages[0][1]) < cfg.page_size:
+        if not use_cursor and page_idx == 1 and len(pages[0][1]) < cfg.page_size:
             if entries:
                 raise RuntimeError(
                     f"{step.id}: {cfg.position_param}={cfg.position(0)} returned {len(pages[0][1])}<{cfg.page_size} "
@@ -189,7 +206,7 @@ async def _sweep_pages(
 
         prev_keys = page_keys
         prev_offset = offset
-        if not cfg.cursor_param and page_idx and len(entries) < cfg.page_size:
+        if not use_cursor and page_idx and len(entries) < cfg.page_size:
             break
 
     if len(pages) < 2:
@@ -246,6 +263,52 @@ def _check_total_mismatch(
     )
 
 
+def _check_expected_ids(
+    step: FlowStep,
+    flow_id: str,
+    cfg: AttackSpec,
+    sweep: _SweepResult,
+    dsn: str | None,
+) -> Finding | None:
+    if not cfg.expected_ids_sql:
+        return None
+    if not dsn:
+        raise RuntimeError(f"{step.id}: expectedIdsSql requires a live database")
+    with psycopg.connect(dsn, autocommit=True) as conn:
+        rows = conn.execute(cfg.expected_ids_sql, None).fetchall()
+    expected = [str(r[0]) for r in rows]
+    actual = [str(raw_id) for _, entries in sweep.pages for _, raw_id in entries]
+    expected_slice = expected[: len(actual)]
+    if actual == expected_slice:
+        return None
+    missing = [x for x in expected_slice if x not in set(actual)]
+    extra = [x for x in actual if x not in set(expected_slice)]
+    order_only = not missing and not extra
+    reason = "order mismatch" if order_only else f"missing={len(missing)}, extra={len(extra)}"
+    endpoint_key = f"{step.method} {step.path}"
+    return Finding(
+        id=make_finding_id("pagination_mismatch", endpoint_key, flow_id),
+        finding_class="pagination_mismatch",
+        suite="s2_scale_explain",
+        severity="high",
+        endpoint=endpoint_key,
+        trigger=f"{step.method} {step.path} (expectedIdsSql, {len(actual)} items)",
+        evidence=(
+            f"API vs expectedIdsSql mismatch ({reason}); "
+            f"missing_sample={missing[:5]}, extra_sample={extra[:5]}"
+        ),
+        status="CONFIRMED",
+        flow_id=flow_id,
+        metrics={
+            "actualCount": len(actual),
+            "expectedSliceCount": len(expected_slice),
+            "missingCount": len(missing),
+            "extraCount": len(extra),
+            "orderOnly": order_only,
+        },
+    )
+
+
 async def check_pagination(
     client: httpx.AsyncClient,
     step: FlowStep,
@@ -256,33 +319,55 @@ async def check_pagination(
     *,
     probes: list[dict[str, Any]] | None = None,
     dsn: str | None = None,
+    base_body: dict[str, Any] | None = None,
 ) -> list[Finding]:
-    """Check bounded pages for repeatable identity collisions."""
+    """Check bounded pages for identity collisions, total mismatches, and SQL completeness."""
     cfg = step.attack
-    if cfg is None or cfg.mode != "pagination" or step.method != "GET":
-        raise RuntimeError(f"{step.id}: pagination requires GET")
-    if not cfg.identity.strip() or not cfg.limit_param.strip() or not cfg.position_param.strip():
-        raise RuntimeError(f"{step.id}: identity and parameter names cannot be blank")
-    if bool(cfg.cursor_path) != bool(cfg.cursor_param) or (cfg.cursor_param and cfg.page_param):
-        raise RuntimeError(f"{step.id}: use cursorParam and cursorPath together without pageParam")
-    if cfg.limit_param == (cfg.cursor_param or cfg.position_param):
-        raise RuntimeError(f"{step.id}: limit_param and offset_param must differ")
+    use_body = bool(cfg and (cfg.cursor_body_path or cfg.page_body_path))
+    if cfg is None or cfg.mode != "pagination":
+        raise RuntimeError(f"{step.id}: pagination mode required")
+    if use_body:
+        if step.method != "POST":
+            raise RuntimeError(f"{step.id}: body pagination requires POST")
+        if cfg.cursor_body_path and cfg.page_body_path:
+            raise RuntimeError(f"{step.id}: set cursorBodyPath or pageBodyPath, not both")
+        if not cfg.limit_body_path:
+            raise RuntimeError(f"{step.id}: body pagination requires limitBodyPath")
+        if cfg.cursor_body_path and not cfg.cursor_path:
+            raise RuntimeError(f"{step.id}: cursorBodyPath requires cursorPath")
+    else:
+        if step.method != "GET":
+            raise RuntimeError(f"{step.id}: pagination requires GET")
+        if not cfg.identity.strip() or not cfg.limit_param.strip() or not cfg.position_param.strip():
+            raise RuntimeError(f"{step.id}: identity and parameter names cannot be blank")
+        if bool(cfg.cursor_path) != bool(cfg.cursor_param) or (cfg.cursor_param and cfg.page_param):
+            raise RuntimeError(f"{step.id}: use cursorParam and cursorPath together without pageParam")
+        if cfg.limit_param == (cfg.cursor_param or cfg.position_param):
+            raise RuntimeError(f"{step.id}: limit_param and offset_param must differ")
     if any(not part.strip() for part in cfg.results_path.split(".")):
         raise RuntimeError(f"{step.id}: invalid results_path")
-    first = await _sweep_pages(client, step, resolved_path, headers, called_endpoints, cfg)
+    first = await _sweep_pages(
+        client, step, resolved_path, headers, called_endpoints, cfg, base_body=base_body
+    )
     if probes is not None:
         probes.append({"flow": flow_id, "step": step.id, "mode": "pagination",
                        "pageLengths": [len(entries) for _, entries in first.pages],
                        "distinctIds": first.distinct_ids, "duplicateIds": len(first.duplicate_ids),
-                       "positionParam": cfg.cursor_param or cfg.position_param, "uniqueIds": cfg.unique_ids})
+                       "positionParam": cfg.cursor_body_path or cfg.page_body_path or cfg.cursor_param or cfg.position_param,
+                       "uniqueIds": cfg.unique_ids})
     extra: list[Finding] = []
     total_finding = _check_total_mismatch(step, flow_id, cfg, first.first_payload, dsn)
     if total_finding is not None:
         extra.append(total_finding)
+    expected_finding = _check_expected_ids(step, flow_id, cfg, first, dsn)
+    if expected_finding is not None:
+        extra.append(expected_finding)
     if not first.overlap_pairs:
         return extra
 
-    second = await _sweep_pages(client, step, resolved_path, headers, called_endpoints, cfg)
+    second = await _sweep_pages(
+        client, step, resolved_path, headers, called_endpoints, cfg, base_body=base_body
+    )
     if not second.overlap_pairs:
         raise RuntimeError(
             f"{step.id}: pagination overlap at {cfg.position_param} "

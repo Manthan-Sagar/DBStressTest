@@ -1,0 +1,102 @@
+{
+  "target": "plankanban/planka v2.3.1",
+  "commit": "27219fd3635e695b2ec4e2a9d9ed6bec6560370f",
+  "pgVersion": "16.16",
+  "port": 55444,
+  "bootstrap": {
+    "item": {
+      "termsLanguages": [
+        "de-DE",
+        "en-US"
+      ],
+      "version": "2.3.1"
+    }
+  },
+  "unauthStatus": 401,
+  "counts": {
+    "user_account": 1,
+    "project": 1,
+    "board": 2,
+    "list": 7,
+    "label": 4,
+    "card": 3000,
+    "card_label": 2353
+  },
+  "reads": {
+    "board_show": {
+      "status": 200,
+      "cardCount": 2000,
+      "statementCount": 17,
+      "statements": [
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select"
+      ],
+      "tempFileBytes": []
+    },
+    "list_todo": {
+      "status": 200,
+      "cardCount": 1000,
+      "statementCount": 13,
+      "statements": [
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select",
+        "select"
+      ],
+      "tempFileBytes": []
+    }
+  },
+  "sequentialControl": {
+    "afterMoveToDone": {
+      "listId": 1003,
+      "isClosed": true
+    },
+    "afterMoveToTodo": {
+      "listId": 1001,
+      "isClosed": false
+    }
+  },
+  "concurrentSameCard": {
+    "rounds": 8,
+    "all200Rounds": 8,
+    "httpSqlMismatches": 0,
+    "closedFlagMismatches": 1,
+    "roundsWithDuplicatePositions": 1,
+    "finalListCounts": {
+      "1002": 1,
+      "1003": 7
+    }
+  },
+  "concurrentDistinctCardsSamePosition": {
+    "cards": 12,
+    "all200": true,
+    "allInTargetListSql": true,
+    "allInTargetListHttp": true,
+    "duplicatePositionsInTargetList": 8,
+    "boardCardCount": 2000
+  }
+}

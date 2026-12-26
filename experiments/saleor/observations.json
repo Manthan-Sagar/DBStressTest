@@ -1,0 +1,106 @@
+{
+  "target": "saleor/saleor 3.23.56",
+  "commit": "db84d73a152c7e6f6a38af9ca80217ed0d3b63a4",
+  "pgVersion": "16.16",
+  "port": 55446,
+  "healthStatus": 200,
+  "sqlCounts": {
+    "products": 400,
+    "variants": 2000
+  },
+  "queryGrowth": {
+    "productsNested": {
+      "5": {
+        "returned": 5,
+        "totalCount": 400,
+        "statementCount": 14,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      },
+      "20": {
+        "returned": 20,
+        "totalCount": 400,
+        "statementCount": 14,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      },
+      "50": {
+        "returned": 50,
+        "totalCount": 400,
+        "statementCount": 14,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      }
+    },
+    "productsFlatControl": {
+      "5": {
+        "returned": 5,
+        "totalCount": 400,
+        "statementCount": 3,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      },
+      "20": {
+        "returned": 20,
+        "totalCount": 400,
+        "statementCount": 3,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      },
+      "50": {
+        "returned": 50,
+        "totalCount": 400,
+        "statementCount": 3,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      }
+    },
+    "productVariants": {
+      "5": {
+        "returned": 5,
+        "totalCount": 2000,
+        "statementCount": 8,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      },
+      "20": {
+        "returned": 20,
+        "totalCount": 2000,
+        "statementCount": 8,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      },
+      "50": {
+        "returned": 50,
+        "totalCount": 2000,
+        "statementCount": 8,
+        "tempFileBytes": [],
+        "hasNextPage": true
+      }
+    }
+  },
+  "cursorContinuity": {
+    "productsNested": {
+      "pages": 16,
+      "pageSize": 25,
+      "expectedTotal": 400,
+      "collected": 400,
+      "distinctIds": 400,
+      "duplicateIds": 0,
+      "missingKeysCount": 0,
+      "extraKeysCount": 0,
+      "exactOrderMatch": true
+    },
+    "productVariants": {
+      "pages": 40,
+      "pageSize": 50,
+      "expectedTotal": 2000,
+      "collected": 2000,
+      "distinctIds": 2000,
+      "duplicateIds": 0,
+      "missingKeysCount": 0,
+      "extraKeysCount": 0,
+      "exactOrderMatch": true
+    }
+  }
+}

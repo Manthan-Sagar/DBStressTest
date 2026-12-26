@@ -1,0 +1,201 @@
+{
+  "engineTree": "6dd851c5858fcb3cea5504e879724c34737686ee",
+  "target": "ef0a75872463f10a4848af6c547d1c057405453a",
+  "packetBytes": 815,
+  "status": "FAIL",
+  "runId": "ef0a758-20261226T051941Z",
+  "pgVersion": "16.16",
+  "scaleRows": 16087,
+  "durationMs": 39337,
+  "summary": {
+    "bugs": 1,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [
+    {
+      "id": "high_filter_rejection_23b5f45b",
+      "flow_id": "solo_dual_limit",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    }
+  ],
+  "metrics": [
+    {
+      "p50Ms": 245.68,
+      "p95Ms": 355.67,
+      "p99Ms": 355.67,
+      "queries": 10,
+      "sharedBlocks": 249,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 59.14,
+      "p95Ms": 78.96,
+      "p99Ms": 78.96,
+      "queries": 10,
+      "sharedBlocks": 2577,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.988
+    },
+    {
+      "p50Ms": 121.84,
+      "p95Ms": 129.26,
+      "p99Ms": 129.26,
+      "queries": 10,
+      "sharedBlocks": 397,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.334
+    },
+    {
+      "p50Ms": 224.89,
+      "p95Ms": 245.97,
+      "p99Ms": 245.97,
+      "queries": 10,
+      "sharedBlocks": 357,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.334
+    },
+    {
+      "p50Ms": 190.44,
+      "p95Ms": 262.57,
+      "p99Ms": 262.57,
+      "queries": 10,
+      "sharedBlocks": 376,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.5
+    }
+  ],
+  "probes": [
+    {
+      "flow": "all_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "queries": [
+        10,
+        10
+      ],
+      "slope": 0.0,
+      "plans": 4
+    },
+    {
+      "flow": "solo_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "queries": [
+        10,
+        10
+      ],
+      "slope": 0.0,
+      "plans": 4
+    },
+    {
+      "flow": "overlap_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "queries": [
+        10,
+        10
+      ],
+      "slope": 0.0,
+      "plans": 4
+    },
+    {
+      "flow": "overlap_created_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "queries": [
+        10,
+        10
+      ],
+      "slope": 0.0,
+      "plans": 4
+    },
+    {
+      "flow": "single_created_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "queries": [
+        10,
+        10
+      ],
+      "slope": 0.0,
+      "plans": 4
+    },
+    {
+      "flow": "solo_pagination_offset_mismatch",
+      "step": "list",
+      "mode": "pagination",
+      "pageLengths": [
+        10,
+        10,
+        10
+      ],
+      "distinctIds": 30,
+      "crossPageDuplicates": 0
+    },
+    {
+      "flow": "overlap_pagination_offset_mismatch",
+      "step": "list",
+      "mode": "pagination",
+      "pageLengths": [
+        10,
+        10,
+        10
+      ],
+      "distinctIds": 21,
+      "crossPageDuplicates": 0
+    },
+    {
+      "flow": "overlap_created_pagination_offset_mismatch",
+      "step": "list",
+      "mode": "pagination",
+      "pageLengths": [
+        10,
+        10,
+        10
+      ],
+      "distinctIds": 21,
+      "crossPageDuplicates": 0
+    },
+    {
+      "flow": "single_created_pagination_offset_mismatch",
+      "step": "list",
+      "mode": "pagination",
+      "pageLengths": [
+        10,
+        10,
+        10
+      ],
+      "distinctIds": 30,
+      "crossPageDuplicates": 0
+    }
+  ]
+}

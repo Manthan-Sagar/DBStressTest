@@ -1,0 +1,76 @@
+[
+  {
+    "lists": [
+      5
+    ],
+    "sort": "id",
+    "totalApi": 2000,
+    "totalSql": 2000,
+    "positions": 30,
+    "unique": 30,
+    "within": 0,
+    "prefixMatches": true
+  },
+  {
+    "lists": [
+      5
+    ],
+    "sort": "created_at",
+    "totalApi": 2000,
+    "totalSql": 2000,
+    "positions": 30,
+    "unique": 30,
+    "within": 0,
+    "prefixMatches": null
+  },
+  {
+    "lists": [
+      3,
+      4
+    ],
+    "sort": "id",
+    "totalApi": 4000,
+    "totalSql": 3000,
+    "positions": 30,
+    "unique": 20,
+    "within": 9,
+    "prefixMatches": false
+  },
+  {
+    "lists": [
+      3,
+      4
+    ],
+    "sort": "created_at",
+    "totalApi": 4000,
+    "totalSql": 3000,
+    "positions": 30,
+    "unique": 20,
+    "within": 9,
+    "prefixMatches": null
+  },
+  {
+    "lists": [
+      3
+    ],
+    "sort": "id",
+    "totalApi": 2000,
+    "totalSql": 2000,
+    "positions": 30,
+    "unique": 30,
+    "within": 0,
+    "prefixMatches": true
+  },
+  {
+    "lists": [
+      3
+    ],
+    "sort": "created_at",
+    "totalApi": 2000,
+    "totalSql": 2000,
+    "positions": 30,
+    "unique": 30,
+    "within": 0,
+    "prefixMatches": null
+  }
+]

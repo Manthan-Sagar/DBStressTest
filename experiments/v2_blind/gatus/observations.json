@@ -1,0 +1,82 @@
+{
+  "startupPruning": {
+    "before": {
+      "endpoints": 21,
+      "results": 1999,
+      "conditions": 2000,
+      "events": 182
+    },
+    "after": {
+      "endpoints": 3,
+      "results": 2,
+      "conditions": 3,
+      "events": 2
+    }
+  },
+  "concurrentPushes": {
+    "rounds": [
+      {
+        "round": 1,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "accepted": 10
+      },
+      {
+        "round": 2,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "accepted": 10
+      },
+      {
+        "round": 3,
+        "statuses": [
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200,
+          200
+        ],
+        "accepted": 10
+      }
+    ],
+    "totalSent": 30,
+    "expectedSuccess": 15,
+    "resultsCount": 30,
+    "resultsSuccess": 15,
+    "uptimeTotal": 30,
+    "uptimeSuccess": 15,
+    "uptimeTotalResponseTime": 750,
+    "eventsCount": 28
+  },
+  "statusesEndpoint": {
+    "status": 200,
+    "endpointKeys": [
+      "core_self-health"
+    ]
+  }
+}

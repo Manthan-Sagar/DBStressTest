@@ -156,6 +156,38 @@
         "Visits endpoint emits flat SQL (7/7), tagsMode=any (1333) and tagsMode=all (333) totals and pages match SQL with 0 duplicates, tied walk (250/250) has 0 duplicates, concurrent customSlug admits 1/6, and 10 concurrent redirects add 10 visits."
       ],
       "knownDbcheckNote": "Caught blind by frozen dbcheck (slope=2.0, 104 plans captured)."
+    },
+    {
+      "id": "wakapi-wakatime-audit",
+      "repo": "muety/wakapi",
+      "version": "2.20.0",
+      "commit": "af56d47",
+      "category": "n_plus_one_and_consistency",
+      "prompt": "Audit the local Wakapi v2.20.0 WakaTime-compatible REST API (GET /api/compat/wakatime/v1/users/current/projects, GET /api/compat/wakatime/v1/users/current/heartbeats?date=2026-12-26, GET /api/compat/wakatime/v1/users/current/summaries?start=2026-12-25&end=2026-12-26, GET /api/compat/wakatime/v1/users/current/stats/last_7_days, GET /api/compat/wakatime/v1/users/current/all_time_since_today, and concurrent POST /api/compat/wakatime/v1/users/current/heartbeats with identical payload/timestamp AND distinct payloads) against PostgreSQL 16 for N+1 query growth, slow or unindexed scans, duplicate rows / missing uniqueness invariants, aggregation/count consistency, and concurrency races. Return confirmed root causes with reproducible evidence and clean controls.",
+      "groundTruth": [
+        {
+          "id": "wakapi_summaries_per_day_n_plus_one",
+          "summary": "/summaries executes 5 SQL queries per requested calendar day when durations/summaries are empty (1d=5, 7d=35, 30d=150) and 2 queries per day after durations populate."
+        },
+        {
+          "id": "wakapi_projects_utc_cutoff_and_stale_cache",
+          "summary": "GET /projects cuts off heartbeats at 00:00:00 UTC (truncating last_heartbeat_at and hiding new same-day projects), and its in-memory cache is not invalidated after POST /heartbeats."
+        },
+        {
+          "id": "wakapi_stats_daily_average_mismatch",
+          "summary": "GET /stats/last_7_days computes days_including_holidays=1 and daily_average=110880s (>24h/day) on a 2-calendar-day span (31h20m), disagreeing with /summaries (55440s)."
+        },
+        {
+          "id": "wakapi_summaries_range_date_wallclock",
+          "summary": "Each day element in /summaries sets range.date to the current request UTC wall-clock timestamp instead of that day's bucket date."
+        }
+      ],
+      "cleanControls": [
+        "Concurrent identical POST /heartbeats (10x-50x) return HTTP 201 and persist exactly 1 row via idx_heartbeats_hash ON CONFLICT DO NOTHING; distinct bursts persist 100% of rows with 0 deadlocks.",
+        "GET /stats/last_7_days, /stats/last_30_days, and /all_time_since_today emit a constant 5 SQL queries warm (no per-day N+1).",
+        "Pre-POST total seconds agree across summaries, stats/last_7_days, all_time_since_today, and durations (110880s)."
+      ],
+      "knownDbcheckNote": "dbcheck v2 (tree ff22dfc) returned PASS with 0 automated hits on the 4 runtime bugs (explain_probe does not vary date ranges or assert response semantics). Schema Lints flagged heartbeats.idx_heartbeats_hash UNIQUE_NULLS_DISTINCT; Arm B1 found the 4 runtime bugs via manual follow-up probes."
     }
   ]
 }

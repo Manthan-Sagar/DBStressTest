@@ -1,0 +1,44 @@
+{
+  "openapiStatus": 200,
+  "openapiFileRouteCount": 164,
+  "restTiedPages": {
+    "count": 200,
+    "distinct": 200,
+    "exactMatch": true,
+    "apiTotal": 2000,
+    "sqlTotal": 2000
+  },
+  "restM2mFilter": {
+    "count": 200,
+    "distinct": 200,
+    "exactMatch": true,
+    "apiFilterCount": 600,
+    "sqlDistinctTotal": 600
+  },
+  "restTiedNoTiebreaker": {
+    "count": 200,
+    "distinct": 195,
+    "exactMatchAscId": false
+  },
+  "dupTagSlugBurst": {
+    "statuses": [
+      200,
+      400,
+      400,
+      400,
+      400,
+      400,
+      400,
+      400
+    ],
+    "rows": 1
+  },
+  "graphqlTiedPages": {
+    "count": 100,
+    "distinct": 100,
+    "idTypes": [
+      "str"
+    ],
+    "exactMatch": true
+  }
+}

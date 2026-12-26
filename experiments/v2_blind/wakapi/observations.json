@@ -1,0 +1,34 @@
+{
+  "app": "wakapi",
+  "version": "2.20.0",
+  "image": "ghcr.io/muety/wakapi@sha256:aae8ad1fcc0c369ed38d3ba0bcac66169b02c6b0773712249a297b36b9729a9c",
+  "source": "independently confirmed across Arm A (ai_only) and Arm B1 (ai_plus_dbcheck cold)",
+  "confirmedBugs": {
+    "summariesPerDayNPlusOne": {
+      "coldOrEmpty": {"1d": 5, "2d": 10, "7d": 35, "14d": 70, "30d": 150, "60d": 300},
+      "postDurations": {"7d": 14, "30d": 60}
+    },
+    "projectsUtcMidnightCutoffAndStaleCache": "time between $2 and $3 cuts off same-day heartbeats after 00:00:00 UTC; GET /projects cache not invalidated by POST /heartbeats",
+    "statsDailyAverageMismatch": "stats/last_7_days reports days_including_holidays=1 and daily_average=110880s (>24h/day) on a 2-day 31h20m span vs /summaries 55440s",
+    "summariesRangeDateWallclock": "every day entry sets range.date to request UTC wall-clock timestamp"
+  },
+  "schemaLintsFromDbcheckInit": [
+    "UNIQUE_NULLS_DISTINCT: heartbeats.idx_heartbeats_hash (hash)",
+    "UNIQUE_NULLS_DISTINCT: language_mappings.idx_language_mapping_composite (user_id, extension)",
+    "UNIQUE_NULLS_DISTINCT: users.idx_oidc (auth_type, sub)",
+    "UNIQUE_NULLS_DISTINCT: users.idx_user_email (email)",
+    "UNIQUE_NULLS_DISTINCT: users.uni_users_api_key (api_key)"
+  ],
+  "dbcheckAutomatedNotes": {
+    "startupQueries": 1030,
+    "status": "PASS",
+    "automatedHitsOn4RuntimeBugs": 0,
+    "reasonMissed": "explain_probe does not vary date ranges or assert response-field semantics; /projects warmed before snapshot; scaleRows=2036 < seqScanMinRows=5000"
+  },
+  "cleanControls": {
+    "identicalHeartbeatBursts": "10x/20x/30x/50x all HTTP 201, 1 row persisted via idx_heartbeats_hash ON CONFLICT DO NOTHING",
+    "distinctHeartbeatBursts": "10x/20x/50x all HTTP 201, 100% persisted, 0 deadlocks",
+    "statsConstantQueriesWarm": {"last_7_days": 5, "last_30_days": 5, "all_time_since_today": 5},
+    "prePostTotalsMatchSeconds": 110880
+  }
+}

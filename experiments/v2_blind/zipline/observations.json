@@ -1,0 +1,151 @@
+{
+  "filesPagination": {
+    "count": 250,
+    "distinct": 250,
+    "sqlTotal": 2000,
+    "pageMetaSample": {
+      "total": 2000,
+      "pages": 80
+    },
+    "exactOrderMatchDescId": true
+  },
+  "duplicateVanityRounds": [
+    {
+      "round": 1,
+      "vanity": "audit-vanity-0",
+      "statuses": [
+        200,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "rowCount": 1,
+      "codes": [
+        "PWhjvw"
+      ]
+    },
+    {
+      "round": 2,
+      "vanity": "audit-vanity-1",
+      "statuses": [
+        200,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "rowCount": 1,
+      "codes": [
+        "XYl2X1"
+      ]
+    },
+    {
+      "round": 3,
+      "vanity": "audit-vanity-2",
+      "statuses": [
+        200,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "rowCount": 1,
+      "codes": [
+        "LDTPQR"
+      ]
+    },
+    {
+      "round": 4,
+      "vanity": "audit-vanity-3",
+      "statuses": [
+        200,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "rowCount": 1,
+      "codes": [
+        "dL54vv"
+      ]
+    },
+    {
+      "round": 5,
+      "vanity": "audit-vanity-4",
+      "statuses": [
+        200,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400,
+        400
+      ],
+      "rowCount": 1,
+      "codes": [
+        "Faa338"
+      ]
+    }
+  ],
+  "duplicateVanityRaceTriggered": false,
+  "statsCheck": {
+    "status": 200,
+    "latest": {
+      "users": 1,
+      "files": 2000,
+      "fileViews": 19000,
+      "urls": 500,
+      "urlViews": 2250,
+      "storage": 4049000,
+      "filesUsers": [
+        {
+          "username": "benchadmin",
+          "sum": 2000,
+          "storage": 4049000,
+          "views": 19000
+        }
+      ],
+      "urlsUsers": [
+        {
+          "username": "benchadmin",
+          "sum": 500,
+          "views": 2250
+        }
+      ],
+      "types": [
+        {
+          "type": "text/plain",
+          "sum": 1334
+        },
+        {
+          "type": "image/png",
+          "sum": 666
+        }
+      ]
+    }
+  }
+}

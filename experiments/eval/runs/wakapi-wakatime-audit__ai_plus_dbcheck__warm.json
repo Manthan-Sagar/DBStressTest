@@ -1,0 +1,22 @@
+{
+  "task_id": "wakapi-wakatime-audit",
+  "arm": "ai_plus_dbcheck",
+  "mode": "warm",
+  "model": "gemini-helium-xhigh",
+  "reasoning_effort": "xhigh",
+  "run_order": 3,
+  "status": "DONE",
+  "tokens": {
+    "input": 27710,
+    "cached_input": 70056,
+    "output": 3962,
+    "total": 31672
+  },
+  "cost_usd": null,
+  "tool_calls": 5,
+  "wall_seconds": 64.0,
+  "human_setup_seconds": null,
+  "retries": 0,
+  "claims": [],
+  "notes": "tokens.total records uncached input+output; cached_input=70056 (total incl. cache=101728). Packet stdout was 186 bytes, exit 0 (PASS). Because the 4 ground-truth runtime bugs are outside dbcheck v2 automated detectors (date-range N+1, UTC cutoff/cache staleness, response arithmetic), warm repeat run got 0/4 hits automatically despite 9.6x fewer uncached tokens (34.8x incl. cache)."
+}

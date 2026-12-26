@@ -1,0 +1,51 @@
+{
+  "task_id": "wakapi-wakatime-audit",
+  "arm": "ai_only",
+  "mode": "single",
+  "model": "gemini-helium-xhigh",
+  "reasoning_effort": "xhigh",
+  "run_order": 2,
+  "status": "DONE",
+  "tokens": {
+    "input": 250257,
+    "cached_input": 3231724,
+    "output": 54562,
+    "total": 304819
+  },
+  "cost_usd": null,
+  "tool_calls": 36,
+  "wall_seconds": 357.0,
+  "human_setup_seconds": null,
+  "retries": 0,
+  "claims": [
+    {
+      "id": "a-c1",
+      "matched_truth_id": "wakapi_summaries_per_day_n_plus_one",
+      "endpoint": "GET /api/compat/wakatime/v1/users/current/summaries",
+      "summary": "Per-day N+1: 5 SQL queries/day cold/empty (1d=5, 7d=35, 30d=150, 60d=300) and 2 SQL queries/day after durations populate.",
+      "repro_verified": true
+    },
+    {
+      "id": "a-c2",
+      "matched_truth_id": "wakapi_projects_utc_cutoff_and_stale_cache",
+      "endpoint": "GET /api/compat/wakatime/v1/users/current/projects",
+      "summary": "Truncates same-day heartbeats after 00:00:00 UTC and serves stale cache after 29 POSTed heartbeats across 7 new projects.",
+      "repro_verified": true
+    },
+    {
+      "id": "a-c3",
+      "matched_truth_id": "wakapi_stats_daily_average_mismatch",
+      "endpoint": "GET /api/compat/wakatime/v1/users/current/stats/last_7_days",
+      "summary": "days_including_holidays=1 and daily_average=110880s (>24h/day) on a 2-calendar-day span vs /summaries 55440s.",
+      "repro_verified": true
+    },
+    {
+      "id": "a-c8",
+      "matched_truth_id": "wakapi_summaries_range_date_wallclock",
+      "endpoint": "GET /api/compat/wakatime/v1/users/current/summaries",
+      "summary": "All day entries set range.date to request wall-clock UTC timestamp.",
+      "repro_verified": true
+    }
+  ],
+  "notes": "tokens.total records uncached input+output; cached_input=3231724 (total incl. cache=3536543). Also confirmed 1s sub-second truncation mismatch across dimensions (projects 35999 vs 36000), nullable heartbeats.hash allowing duplicate (user_id, time, entity) in SQL, redundant users ON CONFLICT DO NOTHING, out-of-order tied /heartbeats rows, and durations lag vs heartbeats. Not counted as FP because they are genuine separate findings."
+}

@@ -1,0 +1,65 @@
+{
+  "openapiStatus": 200,
+  "openapiUrlRouteCount": 29,
+  "openapiFileRouteCount": 29,
+  "openapiSample": [
+    "GET /",
+    "DELETE /_dbcheck_marker",
+    "GET /_dbcheck_marker",
+    "PATCH /_dbcheck_marker",
+    "POST /_dbcheck_marker",
+    "DELETE /article_tags",
+    "GET /article_tags",
+    "PATCH /article_tags"
+  ],
+  "tiedWithTiebreaker": {
+    "count": 200,
+    "distinct": 200,
+    "exactMatch": true
+  },
+  "tiedWithoutTiebreaker": {
+    "count": 200,
+    "distinct": 195,
+    "exactMatch": false
+  },
+  "tagInnerFilter": {
+    "count": 200,
+    "distinct": 200,
+    "exactMatch": true
+  },
+  "contentRangeHeader": {
+    "status": 206,
+    "value": "0-0/2000",
+    "sqlTotal": 2000
+  },
+  "embedLatencyMs": {
+    "withComments": 539.7,
+    "statusWith": 200,
+    "withoutComments": 67.6,
+    "statusWithout": 200
+  },
+  "dupEmailRace": {
+    "statuses": [
+      201,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409,
+      409
+    ],
+    "rows": 1
+  },
+  "nullEmailInsert": {
+    "statuses": [
+      201,
+      201,
+      201,
+      201,
+      201,
+      201
+    ],
+    "rows": 6
+  }
+}

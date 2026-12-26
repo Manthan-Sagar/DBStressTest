@@ -1,0 +1,157 @@
+{
+  "engineTree": "ff22dfc5a19f92e4253028e7abe695549871afcd",
+  "target": "0e26ed9115339005d0fde42f220eea49edc4d7a1",
+  "packetBytes": 183,
+  "status": "PASS",
+  "runId": "0e26ed9-20261226T124350Z",
+  "pgVersion": "16.16",
+  "scaleRows": 6199,
+  "durationMs": 39286,
+  "summary": {
+    "bugs": 0,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [],
+  "metrics": [
+    {
+      "p50Ms": 22.13,
+      "p95Ms": 22.48,
+      "p99Ms": 22.48,
+      "queries": 5,
+      "sharedBlocks": 44,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.975
+    },
+    {
+      "p50Ms": 15.68,
+      "p95Ms": 16.04,
+      "p99Ms": 16.04,
+      "queries": 3,
+      "sharedBlocks": 21,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 280.05,
+      "p95Ms": 285.05,
+      "p99Ms": 285.05,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 53,
+      "repeated": []
+    },
+    {
+      "flow": "articles_embed_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        5,
+        5
+      ],
+      "slope": 0.0,
+      "plans": 5,
+      "planSource": "auto_explain"
+    },
+    {
+      "flow": "articles_tied_pages",
+      "step": "page",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "articles_m2m_filter_pages",
+      "step": "page",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "graphql_articles_dual_limit",
+      "step": "gql",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        3,
+        3
+      ],
+      "slope": 0.0,
+      "plans": 3,
+      "planSource": "auto_explain"
+    },
+    {
+      "flow": "graphql_articles_pages",
+      "step": "gql_page",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "variables.p",
+      "uniqueIds": true
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 53,
+      "repeated": []
+    },
+    {
+      "flow": "tags_dup_slug_burst",
+      "step": "create",
+      "mode": "same_key_burst",
+      "concurrency": 8,
+      "accepted": 1,
+      "invariants": 1,
+      "violations": 0
+    }
+  ]
+}

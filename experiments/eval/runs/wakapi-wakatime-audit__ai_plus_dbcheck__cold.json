@@ -1,0 +1,51 @@
+{
+  "task_id": "wakapi-wakatime-audit",
+  "arm": "ai_plus_dbcheck",
+  "mode": "cold",
+  "model": "gemini-helium-xhigh",
+  "reasoning_effort": "xhigh",
+  "run_order": 1,
+  "status": "DONE",
+  "tokens": {
+    "input": 205281,
+    "cached_input": 3216638,
+    "output": 57986,
+    "total": 263267
+  },
+  "cost_usd": null,
+  "tool_calls": 47,
+  "wall_seconds": 497.0,
+  "human_setup_seconds": null,
+  "retries": 0,
+  "claims": [
+    {
+      "id": "b1-c1",
+      "matched_truth_id": "wakapi_summaries_per_day_n_plus_one",
+      "endpoint": "GET /api/compat/wakatime/v1/users/current/summaries",
+      "summary": "5 SQL queries/day (1d=5, 2d=10, 7d=35, 14d=70, 30d=150) found via manual follow-up after dbcheck explain_probe logged 10q without flagging n_plus_one.",
+      "repro_verified": true
+    },
+    {
+      "id": "b1-c3",
+      "matched_truth_id": "wakapi_projects_utc_cutoff_and_stale_cache",
+      "endpoint": "GET /api/compat/wakatime/v1/users/current/projects",
+      "summary": "UTC midnight cutoff truncates last_heartbeat_at and omits same-day new projects (found via manual probe; dbcheck warmed /projects before snapshotting).",
+      "repro_verified": true
+    },
+    {
+      "id": "b1-c4",
+      "matched_truth_id": "wakapi_stats_daily_average_mismatch",
+      "endpoint": "GET /api/compat/wakatime/v1/users/current/stats/last_7_days",
+      "summary": "daily_average=110880s vs /summaries 55440s (found via manual probe).",
+      "repro_verified": true
+    },
+    {
+      "id": "b1-c5",
+      "matched_truth_id": "wakapi_summaries_range_date_wallclock",
+      "endpoint": "GET /api/compat/wakatime/v1/users/current/summaries",
+      "summary": "Every day entry sets range.date to request wall-clock timestamp (found via manual probe).",
+      "repro_verified": true
+    }
+  ],
+  "notes": "tokens.total records uncached input+output; cached_input=3216638 (total incl. cache=3479905). No workaround hints in prompt. dbcheck init (12s) and dbcheck run (29s, PASS) succeeded on first attempt with zero engine errors. dbcheck init Schema Lints surfaced UNIQUE_NULLS_DISTINCT on heartbeats.idx_heartbeats_hash and language_mappings.idx_language_mapping_composite, plus 1030 startup GORM queries. All 4 matched_truth_id hits came from manual follow-up probes after dbcheck returned PASS."
+}

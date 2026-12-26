@@ -1,0 +1,27 @@
+{
+  "marker": "fdfba248",
+  "lines": 36339,
+  "plans": 615,
+  "topSelectPrefixes": [
+    [
+      "SELECT households.id, households.name, households.slug, hous",
+      200
+    ],
+    [
+      "SELECT ingredient_food_extras.ingredient_food_id, ingredient",
+      199
+    ],
+    [
+      "SELECT ingredient_foods_aliases.id, ingredient_foods_aliases",
+      199
+    ],
+    [
+      "SELECT 1",
+      2
+    ],
+    [
+      "SELECT long_live_tokens.name, long_live_tokens.token, long_l",
+      2
+    ]
+  ]
+}

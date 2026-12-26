@@ -44,3 +44,16 @@ The review used the same release binary, sample configuration and permissions fi
 [Independent counts](scores/mealie-sql.json) agree with the [original score](scores/mealie-before.json) on flat query growth for the seven populated checks. The counters differ because dbcheck counts additional PostgreSQL statements. For suggestions, no growth estimate was possible. Commit `e11e724` uses returned row counts for the denominator, archives both sample sizes, and reports an inconclusive check when the comparison is invalid. A run with only inconclusive checks exits 2. A run with findings exits 1 and lists any incomplete checks.
 
 The original 17 plan findings included three warnings for a 120-row tags table, even though the scan floor was 5,000 rows. Commit `e01e817` applies that floor to sequential scans even when they discard most rows. The most expensive observed filter was the garlic search, which discarded 23,800 of 24,000 ingredient rows in a sequential scan. Repeat appearances of the same query in other flows are not separate application bugs.
+
+**Confirmed N+1 on populated suggestions.** Setting `maxMissingFoods=12` allowed the 12-ingredient recipes into the result set. The [second CLI run](scores/mealie-after.json) found 180 versus 619 calls. The separate [application audit](mealie/REPORT.md) counted 176 versus 615 SELECTs, the same increase of 439. I rechecked four sizes on an independent clone.
+
+| Returned suggestions | SELECTs | Largest repetition count for one SQL fingerprint |
+|---:|---:|---:|
+| 5 | 176 | 53 |
+| 10 | 311 | 98 |
+| 20 | 545 | 176 |
+| 50 | 615 | 199 |
+
+The [four-size measurements](scores/mealie-suggestions-sql.json) and [database log](scores/mealie-plan-counts.json) point to ingredient extras, aliases and household relationships. The [loader](https://github.com/mealie-recipes/mealie/blob/43922816a2b8a06c232a7c290e3f9bf58caa831b/mealie/repos/_recipe_suggestions.py) prefetches substitutions but omits these associations. A batch load of the missing relationships is worth testing upstream. Repeated work depends on distinct ingredients, so 9.76 additional statements per item describes the measured endpoints only.
+
+Two corrections after that run matter when reading the archived score. First, the incomplete probe correctly reports 0/0 in its reason but includes a stale `returned` array from the previous probe. Second, the 36,339-line plan trace exceeded the old 5,000-line tail. Commit `a4404e8` removes the stale array and retries truncated log capture once with a larger bound. Replaying the real markers recovered 615 plans. A regression test also covers an empty first probe, where the stale variable would have been undefined.

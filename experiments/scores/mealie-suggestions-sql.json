@@ -1,0 +1,31 @@
+[
+  {
+    "flow": "recipes_suggestions_relaxed",
+    "requested_returned_selects_maxRepeats": [
+      [
+        5,
+        5,
+        176,
+        53
+      ],
+      [
+        10,
+        10,
+        311,
+        98
+      ],
+      [
+        20,
+        20,
+        545,
+        176
+      ],
+      [
+        50,
+        50,
+        615,
+        199
+      ]
+    ]
+  }
+]

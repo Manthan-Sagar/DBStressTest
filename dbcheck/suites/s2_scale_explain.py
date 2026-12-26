@@ -9,6 +9,7 @@ from typing import Any
 
 import httpx
 
+from dbcheck.runtime.local_http import async_local_client
 from dbcheck.analyze.explain_extract import find_bottlenecks, summarize_top_node
 from dbcheck.analyze.fingerprint import make_finding_id, normalize_sql
 from dbcheck.config.schema import (
@@ -85,7 +86,7 @@ async def run_s2_scale_explain(
     findings: list[Finding] = []
     metrics: dict[str, EndpointMetric] = {}
 
-    async with httpx.AsyncClient(base_url=base_url, timeout=20.0) as client:
+    async with async_local_client(base_url=base_url, timeout=20.0) as client:
         for flow in flows:
             for idx, step in enumerate(flow.steps):
                 if step.attack is None or step.attack.mode not in ("dual_limit", "explain_probe", "pagination"):

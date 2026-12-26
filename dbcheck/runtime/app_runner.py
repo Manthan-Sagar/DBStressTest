@@ -14,6 +14,7 @@ from pathlib import Path
 
 import httpx
 
+from dbcheck.runtime.local_http import local_client
 from dbcheck.config.schema import AppConfig, PostgresConfig
 from dbcheck.runtime.docker_pg import build_dsn
 from dbcheck.runtime.proc_kill import kill_process_tree
@@ -146,7 +147,7 @@ def start_app(
     deadline = time.monotonic() + (app_cfg.startup_timeout_ms / 1000.0)
     health_url = f"{base_url}{app_cfg.health_path}"
 
-    with httpx.Client(timeout=1.5) as client:
+    with local_client(timeout=1.5) as client:
         while time.monotonic() < deadline:
             if proc.poll() is not None:
                 reader.join(timeout=1)

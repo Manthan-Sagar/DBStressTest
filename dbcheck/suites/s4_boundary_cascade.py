@@ -5,10 +5,10 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-import httpx
 import psycopg
 from psycopg import sql
 
+from dbcheck.runtime.local_http import async_local_client
 from dbcheck.analyze.fingerprint import make_finding_id
 from dbcheck.config.schema import Finding, FlowSpec, ThresholdsConfig
 from dbcheck.runtime.safety import MARKER_TABLE
@@ -79,7 +79,7 @@ async def run_s4_boundary_cascade(
 ) -> list[Finding]:
     findings: list[Finding] = []
 
-    async with httpx.AsyncClient(base_url=base_url, timeout=15.0) as client:
+    async with async_local_client(base_url=base_url, timeout=15.0) as client:
         for flow in flows:
             for idx, step in enumerate(flow.steps):
                 if step.attack is None:

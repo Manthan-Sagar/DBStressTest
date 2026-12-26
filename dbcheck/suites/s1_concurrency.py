@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 import psycopg
 
+from dbcheck.runtime.local_http import async_local_client
 from dbcheck.analyze.fingerprint import make_finding_id
 from dbcheck.analyze.shrinker import shrink_concurrency
 from dbcheck.config.schema import EndpointMetric, Finding, FlowSpec, PostgresConfig
@@ -64,7 +65,7 @@ async def _burst_trial(
         max_connections=max(20, concurrency + 10),
         max_keepalive_connections=max(20, concurrency + 10),
     )
-    async with httpx.AsyncClient(base_url=base_url, timeout=15.0, limits=limits) as client:
+    async with async_local_client(base_url=base_url, timeout=15.0, limits=limits) as client:
         ctx = await _run_setup_steps(client, dsn, flow, step_idx, called_endpoints)
         path = str(resolve_template(step.path, ctx))
         headers = resolve_template(step.headers, ctx)
@@ -287,7 +288,7 @@ async def run_s1_concurrency(
                 hits = 0
                 last_det: dict[str, Any] = {}
                 limits = httpx.Limits(max_connections=20, max_keepalive_connections=20)
-                async with httpx.AsyncClient(base_url=base_url, timeout=15.0, limits=limits) as client:
+                async with async_local_client(base_url=base_url, timeout=15.0, limits=limits) as client:
                     for _ in range(step.attack.trials):
                         failed, det = await _deadlock_pair_trial(
                             client, dsn, flow, idx, called_endpoints, rng, pg_cfg

@@ -7,9 +7,9 @@ import threading
 import time
 from typing import Any
 
-import httpx
 import psycopg
 
+from dbcheck.runtime.local_http import async_local_client
 from dbcheck.analyze.fingerprint import make_finding_id, normalize_sql
 from dbcheck.config.schema import Finding, FlowSpec, ThresholdsConfig
 from dbcheck.suites.flow_executor import check_status, execute_step, resolve_template
@@ -102,7 +102,7 @@ async def run_s3_pool_locks(
     target_finding_id: str | None = None,
 ) -> list[Finding]:
     findings: list[Finding] = []
-    async with httpx.AsyncClient(base_url=base_url, timeout=15.0) as client:
+    async with async_local_client(base_url=base_url, timeout=15.0) as client:
         for flow in flows:
             for idx, step in enumerate(flow.steps):
                 if step.attack is None or step.attack.mode != "pool_leak":

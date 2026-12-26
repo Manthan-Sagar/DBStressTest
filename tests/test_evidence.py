@@ -146,3 +146,82 @@ def test_startup_work_separates_repeated_sql_from_transaction_control():
         {"operation": "UPDATE", "relation": "applications", "calls": 2001},
         {"operation": "SELECT", "relation": "plugin_confs", "calls": 2001}]
     assert "token" not in str(result)
+
+
+@pytest.mark.parametrize(("old_class", "flow_class"), [
+    ("lost_update", "invariant_violation"),
+    ("invariant_violation", "lost_update"),
+])
+def test_verify_refuses_mismatched_invariant_class(tmp_path, monkeypatch, old_class, flow_class):
+    import json
+    from dbcheck import cli
+    from dbcheck.config.schema import Finding, RunReport
+
+    (tmp_path / "dbcheck.config.json").write_text(json.dumps({
+        "app": {"startCommand": "noop"},
+    }), encoding="utf-8")
+    (tmp_path / "dbcheck.flows.json").write_text(json.dumps({
+        "schemaHash": "abc",
+        "flows": [{
+            "id": "race",
+            "steps": [{"id": "s", "method": "POST", "path": "/x",
+                       "attack": {"mode": "same_key_burst", "invariantClass": flow_class}}],
+            "invariants": [{"id": "inv", "sql": "SELECT 1", "expect": 1}],
+        }],
+    }), encoding="utf-8")
+    runs = tmp_path / ".dbcheck" / "runs"
+    runs.mkdir(parents=True)
+    fid = f"{old_class}_deadbeef"
+    report = RunReport(
+        runId="r1", gitSha="123", schemaHash="abc", pgVersion="16",
+        scaleRows=1, durationMs=1, summary={"bugs": 1},
+        coverage={"tablesHit": 1, "tablesTotal": 1, "routesHit": 1, "routesTotal": 1},
+        findings=[Finding(id=fid, finding_class=old_class, suite="s1_concurrency",
+                          endpoint="POST /x", trigger="burst", evidence="bad", flow_id="race")],
+    )
+    (runs / "r1.json").write_text(report.model_dump_json(by_alias=True), encoding="utf-8")
+
+    def fail_if_called(*args, **kwargs):
+        raise AssertionError("_execute_suites must not run on mismatched invariantClass")
+
+    monkeypatch.setattr(cli, "_execute_suites", fail_if_called)
+    result = CliRunner().invoke(app, ["verify", "--id", fid, "--repo", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "PASS" not in result.output
+
+
+def test_verify_refuses_pass_when_burst_probe_did_not_execute(tmp_path, monkeypatch):
+    import json
+    from dbcheck import cli
+    from dbcheck.config.schema import Finding, RunReport
+
+    (tmp_path / "dbcheck.config.json").write_text(json.dumps({
+        "app": {"startCommand": "noop"},
+    }), encoding="utf-8")
+    (tmp_path / "dbcheck.flows.json").write_text(json.dumps({
+        "schemaHash": "abc",
+        "flows": [{
+            "id": "race",
+            "steps": [{"id": "s", "method": "POST", "path": "/x",
+                       "attack": {"mode": "same_key_burst", "invariantClass": "invariant_violation"}}],
+            "invariants": [{"id": "inv", "sql": "SELECT 1", "expect": 1}],
+        }],
+    }), encoding="utf-8")
+    runs = tmp_path / ".dbcheck" / "runs"
+    runs.mkdir(parents=True)
+    fid = "invariant_violation_deadbeef"
+    empty = RunReport(
+        runId="r1", gitSha="123", schemaHash="abc", pgVersion="16",
+        scaleRows=1, durationMs=1, summary={"bugs": 0},
+        coverage={"tablesHit": 1, "tablesTotal": 1, "routesHit": 1, "routesTotal": 1},
+    )
+    saved = empty.model_copy(update={
+        "summary": {"bugs": 1},
+        "findings": [Finding(id=fid, finding_class="invariant_violation", suite="s1_concurrency",
+                             endpoint="POST /x", trigger="burst", evidence="bad", flow_id="race")],
+    })
+    (runs / "r1.json").write_text(saved.model_dump_json(by_alias=True), encoding="utf-8")
+    monkeypatch.setattr(cli, "_execute_suites", lambda *a, **kw: (empty, None))
+    result = CliRunner().invoke(app, ["verify", "--id", fid, "--repo", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "PASS" not in result.output

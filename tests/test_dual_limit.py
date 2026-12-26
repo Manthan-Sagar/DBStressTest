@@ -77,3 +77,57 @@ def test_truncated_log_gets_one_bounded_retry(monkeypatch):
     plan, = pg.read_logs_between_markers("local", "start", "end")
     assert calls == [5000, 150000]
     assert plan["Plan"]["Node Type"] == "Limit"
+
+
+@pytest.mark.asyncio
+async def test_s2_sends_json_body_on_post_warmup_measure_and_capture(monkeypatch):
+    import json
+    from dbcheck.config.schema import FlowSpec, PostgresConfig, ThresholdsConfig
+    from dbcheck.suites import s2_scale_explain as s2
+
+    seen = []
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        seen.append((req.method, req.url.path, req.content))
+        if req.method == "POST" and "dual" in req.url.path:
+            n = int(req.url.params["limit"])
+            return response(n, "items")
+        return httpx.Response(200, json={"ok": True})
+
+    transport = httpx.MockTransport(handler)
+    monkeypatch.setattr(s2, "async_local_client", lambda **kw: httpx.AsyncClient(transport=transport, **kw))
+    monkeypatch.setattr(s2, "snapshot_pg_stat_statements", lambda _: {})
+    monkeypatch.setattr(s2, "set_auto_explain_min_duration", lambda *a, **kw: None)
+    monkeypatch.setattr(s2, "emit_log_marker", lambda *a, **kw: None)
+    monkeypatch.setattr(s2, "read_logs_between_markers", lambda *a, **kw: [])
+
+    payload = {"query": "query Demo { items { id } }", "variables": {"k": 1}}
+    flows = [
+        FlowSpec(id="post_dual", steps=[FlowStep(id="d", method="POST", path="/dual", body=payload,
+                                                 attack={"mode": "dual_limit"})]),
+        FlowSpec(id="post_explain", steps=[FlowStep(id="e", method="POST", path="/explain", body=payload,
+                                                    attack={"mode": "explain_probe"})]),
+        FlowSpec(id="get_explain", steps=[FlowStep(id="g", method="GET", path="/get", body=payload,
+                                                   attack={"mode": "explain_probe"})]),
+    ]
+    await s2.run_s2_scale_explain("http://test", "", PostgresConfig(mode="docker"), "dbcheck_tmp_x",
+                                  flows, ThresholdsConfig(), [], probes=[])
+    dual_bodies = [json.loads(c) for m, p, c in seen if p == "/dual"]
+    explain_bodies = [json.loads(c) for m, p, c in seen if p == "/explain"]
+    get_bodies = [c for m, p, c in seen if p == "/get"]
+    assert len(dual_bodies) == 6 and all(b == payload for b in dual_bodies)
+    assert len(explain_bodies) == 3 and all(b == payload for b in explain_bodies)
+    assert len(get_bodies) == 3 and all(c == b"" for c in get_bodies)
+
+
+def test_dual_limit_rejects_http_200_error_payloads():
+    err_only = httpx.Response(200, json={"errors": [{"message": "boom"}]})
+    with pytest.raises(RuntimeError, match="errors"):
+        _measure_growth(probe(), err_only, err_only, (1, 1))
+    partial = httpx.Response(200, json={"data": {"items": [1, 2, 3]}, "errors": [{"message": "partial"}]})
+    with pytest.raises(RuntimeError, match="errors"):
+        _measure_growth(probe(resultsPath="data.items"), partial, partial, (1, 1))
+    # Explicit resultsPath="errors" still measures the list.
+    e5 = httpx.Response(200, json={"errors": list(range(5))})
+    e10 = httpx.Response(200, json={"errors": list(range(10))})
+    assert _measure_growth(probe(resultsPath="errors"), e5, e10, (1, 6)) == (5, 10, 1.0)

@@ -424,8 +424,16 @@ def verify(
         raise typer.BadParameter(f"Finding requires {suite}", param_hint="--suites")
     matches = [
         flow for flow in flows_file.flows if flow.id == original.flow_id
-        and any(step.attack and step.attack.mode in _MODES.get(original.finding_class, set())
-                and f"{step.method} {step.path}" == original.endpoint for step in flow.steps)
+        and any(
+            step.attack
+            and step.attack.mode in _MODES.get(original.finding_class, set())
+            and f"{step.method} {step.path}" == original.endpoint
+            and (
+                original.finding_class not in {"lost_update", "invariant_violation"}
+                or step.attack.invariant_class == original.finding_class
+            )
+            for step in flow.steps
+        )
     ]
     if len(matches) != 1 or (original.finding_class in {"lost_update", "invariant_violation"} and not matches[0].invariants):
         raise typer.BadParameter("Original check missing or ambiguous in dbcheck.flows.json")
@@ -443,6 +451,12 @@ def verify(
         metric = report.metrics.get(original.endpoint)
         if not metric or not metric.top_plan_node:
             raise typer.BadParameter("Cannot verify without a captured query plan")
+    if original.finding_class in {"lost_update", "invariant_violation"} and not hit:
+        if not any(
+            p.get("mode") == "same_key_burst" and p.get("flow") == original.flow_id
+            for p in report.probes
+        ):
+            raise typer.BadParameter("Cannot verify without executing burst probe")
     if hit is None:
         typer.echo(json.dumps({"status": "PASS", "id": finding_id}))
         return

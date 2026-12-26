@@ -75,6 +75,12 @@ def _response_size(step: FlowStep, response: httpx.Response) -> int:
         data = response.json()
     except ValueError as exc:
         raise RuntimeError(f"{step.id}: dual_limit requires a JSON list response") from exc
+    if (
+        isinstance(data, dict)
+        and data.get("errors")
+        and (not explicit or cfg.results_path.removeprefix("$.") != "errors")
+    ):
+        raise RuntimeError(f"{step.id}: response contained errors")
     if isinstance(data, list) and (not explicit or cfg.results_path == "$"):
         return len(data)
     if not explicit and isinstance(data, dict) and cfg.results_path not in data:
@@ -141,6 +147,9 @@ async def run_s2_scale_explain(
                     ))
                     continue
                 body = resolve_template(step.body, ctx) if step.body is not None else None
+                req_kwargs: dict[str, Any] = {"headers": headers}
+                if body is not None and step.method in ("POST", "PUT", "PATCH"):
+                    req_kwargs["json"] = body
 
                 # Warm-up request so pool and catalog caches are primed.
                 warm_path = (
@@ -148,7 +157,7 @@ async def run_s2_scale_explain(
                     if step.attack.mode == "dual_limit"
                     else resolved_path
                 )
-                check_status(step, await client.request(step.method, warm_path, headers=headers))
+                check_status(step, await client.request(step.method, warm_path, **req_kwargs))
 
                 if step.attack.mode == "dual_limit":
                     small_n = step.attack.small_limit
@@ -160,7 +169,7 @@ async def run_s2_scale_explain(
 
                     # Small limit measurement
                     b_small = snapshot_pg_stat_statements(dsn)
-                    resp_small = check_status(step, await client.request(step.method, small_path, headers=headers))
+                    resp_small = check_status(step, await client.request(step.method, small_path, **req_kwargs))
                     a_small = snapshot_pg_stat_statements(dsn)
                     q_small, _, _, _ = diff_pg_stat_statements(b_small, a_small)
 
@@ -168,7 +177,7 @@ async def run_s2_scale_explain(
                     latencies: list[float] = []
                     b_large = snapshot_pg_stat_statements(dsn)
                     t0 = time.perf_counter()
-                    resp_large = check_status(step, await client.request(step.method, large_path, headers=headers))
+                    resp_large = check_status(step, await client.request(step.method, large_path, **req_kwargs))
                     latencies.append((time.perf_counter() - t0) * 1000.0)
                     a_large = snapshot_pg_stat_statements(dsn)
                     q_large, shared_large, temp_large, per_q = diff_pg_stat_statements(b_large, a_large)
@@ -185,7 +194,7 @@ async def run_s2_scale_explain(
 
                     for _ in range(2):
                         t1 = time.perf_counter()
-                        check_status(step, await client.request(step.method, large_path, headers=headers))
+                        check_status(step, await client.request(step.method, large_path, **req_kwargs))
                         latencies.append((time.perf_counter() - t1) * 1000.0)
 
                     # Capture EXPLAIN JSON plans via auto_explain
@@ -271,7 +280,7 @@ async def run_s2_scale_explain(
                     latencies = []
                     before = snapshot_pg_stat_statements(dsn)
                     t0 = time.perf_counter()
-                    check_status(step, await client.request(step.method, resolved_path, headers=headers))
+                    check_status(step, await client.request(step.method, resolved_path, **req_kwargs))
                     latencies.append((time.perf_counter() - t0) * 1000.0)
                     after = snapshot_pg_stat_statements(dsn)
                     q_count, shared_b, temp_b, _ = diff_pg_stat_statements(before, after)

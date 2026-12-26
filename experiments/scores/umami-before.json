@@ -1,0 +1,115 @@
+{
+  "engineTree": "7d7ebccec75f10d571ef4de641db9dfadd09351e",
+  "target": "4ec811d74d063710dc8f1785b629e8f02fe2c92b",
+  "packetBytes": 176,
+  "status": "PASS",
+  "runId": "4ec811d-20261226T103919Z",
+  "pgVersion": "16.16",
+  "scaleRows": 6294,
+  "durationMs": 49585,
+  "summary": {
+    "bugs": 0,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [],
+  "metrics": [
+    {
+      "p50Ms": 98.73,
+      "p95Ms": 98.73,
+      "p99Ms": 98.73,
+      "queries": 6,
+      "sharedBlocks": 21,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.5
+    },
+    {
+      "p50Ms": 57.49,
+      "p95Ms": 57.49,
+      "p99Ms": 57.49,
+      "queries": 6,
+      "sharedBlocks": 15,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.5
+    },
+    {
+      "p50Ms": 205.31,
+      "p95Ms": 205.31,
+      "p99Ms": 205.31,
+      "queries": 6,
+      "sharedBlocks": 20,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.5
+    },
+    {
+      "p50Ms": 45.23,
+      "p95Ms": 86.72,
+      "p99Ms": 86.72,
+      "queries": 6,
+      "sharedBlocks": 311,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.5
+    },
+    {
+      "p50Ms": 81.89,
+      "p95Ms": 83.9,
+      "p99Ms": 83.9,
+      "queries": 5,
+      "sharedBlocks": 80,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.5
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 0,
+      "repeated": []
+    },
+    {
+      "flow": "events_dual_limit",
+      "step": "events",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        6,
+        6
+      ],
+      "slope": 0.0,
+      "plans": 6
+    },
+    {
+      "flow": "metrics_path_dual_limit",
+      "step": "metrics",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        20
+      ],
+      "returned": [
+        5,
+        20
+      ],
+      "queries": [
+        5,
+        5
+      ],
+      "slope": 0.0,
+      "plans": 5
+    }
+  ]
+}

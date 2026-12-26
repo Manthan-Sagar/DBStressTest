@@ -7,10 +7,15 @@ import os
 from pathlib import Path
 import shutil
 import secrets
+import signal
 import subprocess
 import sys
+from urllib.parse import quote
 
 import psycopg
+
+IMAGE = "ghcr.io/plankanban/planka:2.3.1"
+APP_CONTAINER = "dbcheck-planka-app"
 
 HERE = Path(__file__).resolve().parent
 APP = HERE.parents[2] / "dbcheck-planka"
@@ -127,17 +132,82 @@ def _migrate(base_env: dict[str, str]) -> int:
     )
 
 
-def _serve(base_env: dict[str, str]) -> int:
-    app_js = PREBUILD / "app.js"
-    if not app_js.is_file():
-        raise RuntimeError(f"Missing PLANKA prebuild entrypoint: {app_js}")
-    port = int(base_env.pop("PORT", "1337"))
-    env = _planka_env(base_env, port)
-    return subprocess.call(
-        [_node_exe(), str(app_js), "--prod", "--explicitHost=127.0.0.1", f"--port={port}"],
-        cwd=str(PREBUILD),
-        env=env,
+def stop_server() -> None:
+    """Only remove the container created by this PLANKA fixture."""
+    result = subprocess.run(
+        ["docker", "inspect", "--type", "container", "--format", "{{json .Config.Labels}}", APP_CONTAINER],
+        capture_output=True, text=True, encoding="utf-8", errors="replace", check=False,
     )
+    if result.returncode != 0:
+        if "No such container" in result.stderr or "No such object" in result.stderr:
+            return
+        raise RuntimeError(f"Failed to inspect {APP_CONTAINER}: {result.stderr.strip()}")
+    labels = json.loads(result.stdout) or {}
+    if labels.get("dbcheck.managed") != "true" or labels.get("dbcheck.fixture") != "planka":
+        raise RuntimeError(f"Unmanaged container named {APP_CONTAINER}")
+    subprocess.run(["docker", "rm", "-f", APP_CONTAINER], capture_output=True, check=False)
+
+
+def _serve(base_env: dict[str, str]) -> int:
+    port = int(base_env.pop("PORT", "1337"))
+    sec = _load_or_create_secrets()
+    user = quote(base_env["PGUSER"], safe="")
+    password = quote(base_env["PGPASSWORD"], safe="")
+    pgport = base_env["PGPORT"]
+    dbname = base_env["PGDATABASE"]
+    container_env = {
+        "NODE_ENV": "production",
+        "BASE_URL": f"http://127.0.0.1:{port}",
+        "DATABASE_URL": f"postgres://{user}:{password}@host.docker.internal:{pgport}/{dbname}",
+        "PGSSLMODE": "disable",
+        "SECRET_KEY": sec["secretKey"],
+        "LOG_LEVEL": "warn",
+        "LOG_FILE": "none",
+        "TRUST_PROXY": "false",
+        "SWAGGER_EXPOSED": "false",
+        "DEMO_MODE": "false",
+        "SHOW_DETAILED_AUTH_ERRORS": "false",
+        "APPRISE_ENABLED": "false",
+        "GRAVATAR_BASE_URL": "",
+        "SMTP_HOST": "",
+        "SMTP_USER": "",
+        "SMTP_PASSWORD": "",
+        "SMTP_FROM": "",
+        "S3_ENDPOINT": "",
+        "S3_REGION": "",
+        "S3_BUCKET": "",
+        "S3_ACCESS_KEY_ID": "",
+        "S3_SECRET_ACCESS_KEY": "",
+        "DEFAULT_ADMIN_EMAIL": "",
+        "DEFAULT_ADMIN_PASSWORD": "",
+        "OUTGOING_PROXY": "http://127.0.0.1:9",
+        "sails_explicitHost": "0.0.0.0",
+        "sails_port": str(port),
+    }
+    stop_server()
+    cmd = [
+        "docker", "run", "--rm", "--name", APP_CONTAINER,
+        "--label", "dbcheck.managed=true",
+        "--label", "dbcheck.fixture=planka",
+        "-p", f"127.0.0.1:{port}:{port}",
+    ]
+    for k in container_env:
+        cmd.extend(["-e", k])
+    cmd.extend([IMAGE, "node", "app.js", "--prod", "--explicitHost=0.0.0.0", f"--port={port}"])
+
+    def _cleanup(*_args: object) -> None:
+        stop_server()
+        raise SystemExit(0)
+
+    signal.signal(signal.SIGTERM, _cleanup)
+    signal.signal(signal.SIGINT, _cleanup)
+    proc_env = os.environ.copy()
+    proc_env.update(container_env)
+    proc = subprocess.Popen(cmd, env=proc_env)
+    try:
+        return proc.wait()
+    finally:
+        stop_server()
 
 
 def _seed(base_env: dict[str, str]) -> None:
@@ -362,12 +432,15 @@ def _seed(base_env: dict[str, str]) -> None:
 
 
 def main() -> int:
+    action = sys.argv[1]
+    if action == "stop":
+        stop_server()
+        return 0
     env = os.environ.copy()
     if env.get("PGHOST") != "127.0.0.1" or not env.get("PGDATABASE", "").startswith(
         ("dbcheck_tpl_", "dbcheck_tmp_")
     ):
         raise RuntimeError("Expected a disposable local database")
-    action = sys.argv[1]
     if action == "migrate":
         return _migrate(env)
     if action == "serve":

@@ -321,6 +321,7 @@ def main() -> int:
         print(json.dumps(result, indent=2))
         return 0
     finally:
+        target.stop_server()
         drop_managed_db(pg, NAME)
 
 

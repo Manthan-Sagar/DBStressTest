@@ -8,6 +8,7 @@ import psycopg
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from audit import APP, TPL_SCALE, ensure_scale_template
+import target
 from dbcheck.config.schema import DbcheckConfig
 from dbcheck.runtime.app_runner import start_app
 from dbcheck.runtime.docker_pg import build_dsn, ensure_postgres
@@ -44,6 +45,7 @@ def main():
             auth.raise_for_status()
             assert str(auth.json()["item"]["id"]) == "1"
     finally:
+        target.stop_server()
         drop_managed_db(pg, name)
 
 

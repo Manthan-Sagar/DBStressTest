@@ -239,6 +239,7 @@ def introspect_schema(dsn: str, target_schema: str = "public") -> SchemaInfo:
                 JOIN pg_class c ON c.oid = con.conrelid
                 JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = %s
+                  AND c.relkind = 'r'
                   AND c.relname <> %s
                   AND con.contype IN ('p', 'f', 'u', 'c')
                 ORDER BY c.relname, con.conname
@@ -299,6 +300,7 @@ def introspect_schema(dsn: str, target_schema: str = "public") -> SchemaInfo:
                 JOIN pg_class i ON i.oid = ix.indexrelid
                 JOIN pg_namespace n ON n.oid = t.relnamespace
                 WHERE n.nspname = %s
+                  AND t.relkind = 'r'
                   AND t.relname <> %s
                 ORDER BY t.relname, i.relname
                 """,
@@ -325,6 +327,7 @@ def introspect_schema(dsn: str, target_schema: str = "public") -> SchemaInfo:
                 JOIN pg_class c ON c.oid = tg.tgrelid
                 JOIN pg_namespace n ON n.oid = c.relnamespace
                 WHERE n.nspname = %s
+                  AND c.relkind = 'r'
                   AND c.relname <> %s
                   AND NOT tg.tgisinternal
                 ORDER BY c.relname, tg.tgname

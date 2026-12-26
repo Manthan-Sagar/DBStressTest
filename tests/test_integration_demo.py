@@ -78,3 +78,28 @@ def test_demo_app_detects_all_six_bugs() -> None:
     assert "idle_in_tx_leak" in classes
     assert "boundary_500" in classes
     assert "cascade_wipe" in classes
+
+
+@pytest.mark.skipif(not _docker_available(), reason="Docker daemon not running")
+def test_catalog_ignores_indexed_materialized_views():
+    import psycopg
+    from dbcheck.config.schema import PostgresConfig
+    from dbcheck.introspect.pg_catalog import introspect_schema
+    from dbcheck.runtime.docker_pg import build_dsn, ensure_postgres
+    from dbcheck.runtime.template_db import create_managed_db, drop_managed_db
+
+    pg, _ = ensure_postgres(PostgresConfig())
+    name = "dbcheck_tmp_catalog"
+    drop_managed_db(pg, name)
+    create_managed_db(pg, name, role="catalog")
+    try:
+        dsn = build_dsn(pg, name)
+        with psycopg.connect(dsn) as conn:
+            conn.execute("CREATE TABLE events (id integer PRIMARY KEY)")
+            conn.execute("CREATE MATERIALIZED VIEW dashboard AS SELECT id FROM events")
+            conn.execute("CREATE UNIQUE INDEX dashboard_idx ON dashboard(id)")
+        schema = introspect_schema(dsn)
+        assert set(schema.tables) == {"events"}
+        assert [idx.name for idx in schema.tables["events"].indexes] == ["events_pkey"]
+    finally:
+        drop_managed_db(pg, name)

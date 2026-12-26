@@ -86,9 +86,11 @@ def find_bottlenecks(
     for n in nodes:
         reasons: list[str] = []
         scanned = n.actual_rows + n.rows_removed_by_filter
-        if n.node_type == "Seq Scan" and scanned >= seq_scan_min_rows:
+        # A scan returning a large fraction of a relation can be the cheapest plan.
+        selective = n.rows_removed_ratio >= rows_removed_ratio_threshold and n.rows_removed_by_filter >= 100
+        if n.node_type == "Seq Scan" and scanned >= seq_scan_min_rows and selective:
             reasons.append("seq_scan_large_table")
-        if n.rows_removed_ratio >= rows_removed_ratio_threshold and n.rows_removed_by_filter >= 100:
+        if selective:
             reasons.append("high_rows_removed_ratio")
         if n.own_temp_read_blocks or n.own_temp_written_blocks:
             reasons.append("temp_disk_spill")

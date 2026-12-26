@@ -96,6 +96,15 @@ def test_filtering_keeps_the_actual_scan_type(node, expected):
     assert findings[0].plan_node["node_type"] == node
 
 
+def test_large_nonselective_scan_does_not_prove_missing_index():
+    from dbcheck.analyze.explain_extract import find_bottlenecks
+
+    doc = {"Plan": {"Node Type": "Seq Scan", "Relation Name": "entries",
+                    "Actual Rows": 20001, "Rows Removed by Filter": 39999}}
+    assert not find_bottlenecks(doc)
+    assert find_bottlenecks(doc, rows_removed_ratio_threshold=0.6)
+
+
 def test_temp_io_is_attributed_to_writer_not_parent():
     from dbcheck.analyze.explain_extract import find_bottlenecks, summarize_top_node
 

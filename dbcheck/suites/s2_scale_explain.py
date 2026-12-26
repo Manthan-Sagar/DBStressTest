@@ -286,10 +286,10 @@ def _collect_plan_findings(
             if "temp_disk_spill" in bn["reasons"]:
                 location += (f" (temp blocks written={bn['own_temp_written_blocks']}, "
                              f"read={bn['own_temp_read_blocks']})")
-            if "temp_disk_spill" in bn["reasons"]:
                 fclass = "temp_disk_spill"
-            elif bn["node_type"] == "Seq Scan":
+            elif "seq_scan_large_table" in bn["reasons"]:
                 fclass = "seq_scan_missing_index"
+                location += " (check index suitability)"
             else:
                 fclass = "high_filter_rejection"
             norm = normalize_sql(qtext) if qtext else f"{bn['node_type']}:{rel}"

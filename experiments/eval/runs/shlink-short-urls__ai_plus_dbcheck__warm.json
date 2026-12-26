@@ -1,0 +1,44 @@
+{
+  "task_id": "shlink-short-urls",
+  "arm": "ai_plus_dbcheck",
+  "mode": "warm",
+  "model": "gemini-helium-xhigh",
+  "reasoning_effort": "xhigh",
+  "run_order": 3,
+  "status": "DONE",
+  "tokens": {
+    "input": 43741,
+    "cached_input": 48348,
+    "output": 6713,
+    "total": 50454
+  },
+  "cost_usd": null,
+  "tool_calls": 3,
+  "wall_seconds": 88.0,
+  "human_setup_seconds": null,
+  "retries": 0,
+  "claims": [
+    {
+      "id": "b2-n1-all",
+      "matched_truth_id": "shlink_short_urls_n_plus_one",
+      "endpoint": "GET /rest/v3/short-urls",
+      "summary": "2 extra SQL queries per returned short URL (15->105 at limit 5->50, slope=2.00).",
+      "repro_verified": true
+    },
+    {
+      "id": "b2-n1-any",
+      "matched_truth_id": "shlink_short_urls_n_plus_one",
+      "endpoint": "GET /rest/v3/short-urls?tags[]=alpha&tags[]=beta&tagsMode=any",
+      "summary": "Same 2q/item N+1 (15->105).",
+      "repro_verified": true
+    },
+    {
+      "id": "b2-n1-all",
+      "matched_truth_id": "shlink_short_urls_n_plus_one",
+      "endpoint": "GET /rest/v3/short-urls?tags[]=alpha&tags[]=beta&tagsMode=all",
+      "summary": "Same 2q/item N+1 (15->105).",
+      "repro_verified": true
+    }
+  ],
+  "notes": "tokens.total records uncached input+output; cached_input=48348 (total incl. cache=98802). Reused B1 dbcheck.flows.json unchanged. Also reported /visits high_filter_rejection (92.5%, 0.087ms) and any_unique_guard_for_null_domain invariant failure (note: mislabeled lost_update because B1 wrote a static schema check into a burst flow without invariantClass=invariant_violation)."
+}

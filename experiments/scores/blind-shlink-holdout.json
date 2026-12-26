@@ -1,0 +1,207 @@
+{
+  "engineTree": "d5fdc20c83f72a83bcff5df135ba5d0388c7168d",
+  "target": "f197a216327a7ef327ce85aa83ea5a7543d06c32",
+  "packetBytes": 1450,
+  "status": "FAIL",
+  "runId": "f197a21-20261226T113930Z",
+  "pgVersion": "16.16",
+  "scaleRows": 5049,
+  "durationMs": 41710,
+  "summary": {
+    "bugs": 2,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [
+    {
+      "id": "n_plus_one_69b9ad3f",
+      "flow_id": "short_urls_dual_limit",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    },
+    {
+      "id": "n_plus_one_70e23eda",
+      "flow_id": "short_urls_tags_any_dual_limit",
+      "status": "CONFIRMED",
+      "repro_confirm": null
+    }
+  ],
+  "metrics": [
+    {
+      "p50Ms": 701.06,
+      "p95Ms": 932.3,
+      "p99Ms": 932.3,
+      "queries": 105,
+      "sharedBlocks": 4300,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 493.05,
+      "p95Ms": 537.14,
+      "p99Ms": 537.14,
+      "queries": 105,
+      "sharedBlocks": 3687,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 1.0
+    },
+    {
+      "p50Ms": 141.09,
+      "p95Ms": 152.7,
+      "p99Ms": 152.7,
+      "queries": 8,
+      "sharedBlocks": 49,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.831
+    },
+    {
+      "p50Ms": 63.88,
+      "p95Ms": 63.88,
+      "p99Ms": 63.88,
+      "queries": 5,
+      "sharedBlocks": 9,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 404.44,
+      "p95Ms": 538.03,
+      "p99Ms": 538.03,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 99,
+      "repeated": []
+    },
+    {
+      "flow": "short_urls_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        15,
+        105
+      ],
+      "slope": 2.0,
+      "plans": 104
+    },
+    {
+      "flow": "short_urls_tags_any_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        15,
+        105
+      ],
+      "slope": 2.0,
+      "plans": 104
+    },
+    {
+      "flow": "short_urls_tags_any_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "short_urls_tags_all_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "short_urls_tied_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 100,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "visits_dual_limit",
+      "step": "visits",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        8,
+        8
+      ],
+      "slope": 0.0,
+      "plans": 7
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 99,
+      "repeated": []
+    },
+    {
+      "flow": "custom_slug_race",
+      "step": "create",
+      "mode": "same_key_burst",
+      "concurrency": 6,
+      "accepted": 1,
+      "invariants": 2,
+      "violations": 0
+    }
+  ]
+}

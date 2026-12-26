@@ -1,0 +1,129 @@
+{
+  "engineTree": "d5fdc20c83f72a83bcff5df135ba5d0388c7168d",
+  "target": "323e5e8913555c2e1ded08aa06c5c9305e80d4dd",
+  "packetBytes": 183,
+  "status": "PASS",
+  "runId": "323e5e8-20261226T114517Z",
+  "pgVersion": "16.16",
+  "scaleRows": 6644,
+  "durationMs": 18257,
+  "summary": {
+    "bugs": 0,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [],
+  "metrics": [
+    {
+      "p50Ms": 39.17,
+      "p95Ms": 39.17,
+      "p99Ms": 39.17,
+      "queries": 6,
+      "sharedBlocks": 4405,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.9
+    },
+    {
+      "p50Ms": 47.63,
+      "p95Ms": 48.25,
+      "p99Ms": 48.25,
+      "queries": 6,
+      "sharedBlocks": 2881,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.9
+    },
+    {
+      "p50Ms": 466.63,
+      "p95Ms": 519.18,
+      "p99Ms": 519.18,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    },
+    {
+      "p50Ms": 352.68,
+      "p95Ms": 437.91,
+      "p99Ms": 437.91,
+      "queries": null,
+      "sharedBlocks": null,
+      "tempWrittenBlocks": null,
+      "topPlanNode": null,
+      "rowsRemovedRatio": null
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 4,
+      "repeated": []
+    },
+    {
+      "flow": "posts_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        6,
+        6
+      ],
+      "slope": 0.0,
+      "plans": 4
+    },
+    {
+      "flow": "posts_tags_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        6,
+        6
+      ],
+      "slope": 0.0,
+      "plans": 4
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 4,
+      "repeated": []
+    },
+    {
+      "flow": "vote_same_user_race",
+      "step": "vote",
+      "mode": "same_key_burst",
+      "concurrency": 8,
+      "accepted": 8,
+      "invariants": 1,
+      "violations": 0
+    },
+    {
+      "flow": "vote_multi_user_burst",
+      "step": "vote",
+      "mode": "same_key_burst",
+      "concurrency": 8,
+      "accepted": 8,
+      "invariants": 1,
+      "violations": 0
+    }
+  ]
+}

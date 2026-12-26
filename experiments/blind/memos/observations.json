@@ -1,0 +1,14 @@
+{
+  "pgVersion": "16.16",
+  "sqlCounts": {
+    "q5": 10,
+    "q50": 10
+  },
+  "cursorWalk250": {
+    "pages": 10,
+    "returned": 250,
+    "distinct": 250,
+    "duplicates": 0,
+    "sqlTotal": 2000
+  }
+}

@@ -1,0 +1,83 @@
+{
+  "engineTree": "d5fdc20c83f72a83bcff5df135ba5d0388c7168d",
+  "target": "8f3f77478f2cf217d2bd0a0a58cf837f3f730216",
+  "packetBytes": 182,
+  "status": "PASS",
+  "runId": "8f3f774-20261226T114304Z",
+  "pgVersion": "16.16",
+  "scaleRows": 2003,
+  "durationMs": 25269,
+  "summary": {
+    "bugs": 0,
+    "flaky": 0,
+    "regressions": 0
+  },
+  "warningCount": 0,
+  "findings": [],
+  "metrics": [
+    {
+      "p50Ms": 103.71,
+      "p95Ms": 126.79,
+      "p99Ms": 126.79,
+      "queries": 10,
+      "sharedBlocks": 36,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.5
+    },
+    {
+      "p50Ms": 124.46,
+      "p95Ms": 124.46,
+      "p99Ms": 124.46,
+      "queries": 10,
+      "sharedBlocks": 36,
+      "tempWrittenBlocks": 0,
+      "topPlanNode": "Seq Scan",
+      "rowsRemovedRatio": 0.5
+    }
+  ],
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 9,
+      "repeated": []
+    },
+    {
+      "flow": "memos_public_dual_limit",
+      "step": "list",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "returned": [
+        5,
+        50
+      ],
+      "queries": [
+        10,
+        10
+      ],
+      "slope": 0.0,
+      "plans": 10
+    },
+    {
+      "flow": "memos_public_cursor_pages",
+      "step": "pages",
+      "mode": "pagination",
+      "pageLengths": [
+        25,
+        25,
+        25,
+        25,
+        25,
+        25
+      ],
+      "distinctIds": 150,
+      "duplicateIds": 0,
+      "positionParam": "pageToken",
+      "uniqueIds": true
+    }
+  ]
+}

@@ -1,0 +1,77 @@
+{
+  "pgVersion": "16.16",
+  "sqlCounts": {
+    "all_5": {
+      "returned": 5,
+      "statements": 14
+    },
+    "all_20": {
+      "returned": 20,
+      "statements": 44
+    },
+    "all_50": {
+      "returned": 50,
+      "statements": 104
+    },
+    "any_5": {
+      "returned": 5,
+      "statements": 14
+    },
+    "any_50": {
+      "returned": 50,
+      "statements": 104
+    },
+    "visits_5": {
+      "returned": 5,
+      "statements": 7
+    },
+    "visits_50": {
+      "returned": 50,
+      "statements": 7
+    }
+  },
+  "tagsAny": {
+    "sqlTotal": 1333,
+    "apiTotal": 1333,
+    "returned": 100,
+    "distinct": 100
+  },
+  "tagsAll": {
+    "sqlTotal": 333,
+    "apiTotal": 333,
+    "returned": 100,
+    "distinct": 100
+  },
+  "tiedWalk250": {
+    "returned": 250,
+    "distinct": 250,
+    "duplicates": 0
+  },
+  "customSlugRace": {
+    "statuses": [
+      200,
+      400,
+      400,
+      400,
+      400,
+      400
+    ],
+    "storedRows": 1
+  },
+  "concurrentRedirects": {
+    "statuses": [
+      302,
+      302,
+      302,
+      302,
+      302,
+      302,
+      302,
+      302,
+      302,
+      302
+    ],
+    "visitRowsAdded": 10,
+    "counterAdded": "10"
+  }
+}

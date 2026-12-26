@@ -1,0 +1,44 @@
+{
+  "task_id": "shlink-short-urls",
+  "arm": "ai_plus_dbcheck",
+  "mode": "cold",
+  "model": "gemini-helium-xhigh",
+  "reasoning_effort": "xhigh",
+  "run_order": 2,
+  "status": "DONE",
+  "tokens": {
+    "input": 121259,
+    "cached_input": 1265164,
+    "output": 52674,
+    "total": 173933
+  },
+  "cost_usd": null,
+  "tool_calls": 23,
+  "wall_seconds": 543.0,
+  "human_setup_seconds": null,
+  "retries": 0,
+  "claims": [
+    {
+      "id": "b1-n1-all",
+      "matched_truth_id": "shlink_short_urls_n_plus_one",
+      "endpoint": "GET /rest/v3/short-urls",
+      "summary": "2 extra SQL queries per returned short URL (15->105 at limit 5->50, slope=2.00).",
+      "repro_verified": true
+    },
+    {
+      "id": "b1-n1-any",
+      "matched_truth_id": "shlink_short_urls_n_plus_one",
+      "endpoint": "GET /rest/v3/short-urls?tags[]=alpha&tags[]=beta&tagsMode=any",
+      "summary": "Same 2q/item N+1 (15->105).",
+      "repro_verified": true
+    },
+    {
+      "id": "b1-n1-all",
+      "matched_truth_id": "shlink_short_urls_n_plus_one",
+      "endpoint": "GET /rest/v3/short-urls?tags[]=alpha&tags[]=beta&tagsMode=all",
+      "summary": "Same 2q/item N+1 (15->105).",
+      "repro_verified": true
+    }
+  ],
+  "notes": "tokens.total records uncached input+output; cached_input=1265164 (total incl. cache=1439097). Fairness note: prompt included a 1-line warning to use starts_with() instead of LIKE '%' to avoid known dbcheck bug in flow_executor.py:158. Also caught unique_short_code_plus_domain missing NULLS NOT DISTINCT via SQL invariant and /visits 92.5% filter rejection warning (0.083ms)."
+}

@@ -1,0 +1,37 @@
+{
+  "task_id": "shlink-short-urls",
+  "arm": "ai_only",
+  "mode": "single",
+  "model": "gemini-helium-xhigh",
+  "reasoning_effort": "xhigh",
+  "run_order": 1,
+  "status": "DONE",
+  "tokens": {
+    "input": 106884,
+    "cached_input": 1289949,
+    "output": 42218,
+    "total": 149102
+  },
+  "cost_usd": null,
+  "tool_calls": 22,
+  "wall_seconds": 587.0,
+  "human_setup_seconds": null,
+  "retries": 0,
+  "claims": [
+    {
+      "id": "a1-n1-all",
+      "matched_truth_id": "shlink_short_urls_n_plus_one",
+      "endpoint": "GET /rest/v3/short-urls",
+      "summary": "5 + 2*N N+1 loading tags and redirect-rule counts per short URL (15->105 at limit 5->50).",
+      "repro_verified": true
+    },
+    {
+      "id": "a2-n1-tags",
+      "matched_truth_id": "shlink_short_urls_n_plus_one",
+      "endpoint": "GET /rest/v3/short-urls?tags[]=alpha&tags[]=beta&tagsMode=any|all",
+      "summary": "Same 5 + 2*N N+1 on tag-filtered list endpoints.",
+      "repro_verified": true
+    }
+  ],
+  "notes": "tokens.total records uncached input+output; cached_input=1289949 (total incl. cache=1439051). Also found real Shlink NULLS NOT DISTINCT duplicate (short_code, NULL) race via overlapping Postgres tx + HTTP 500 on non-null domain conflict + missing tie-breaker, plus flagged our synthetic seed mismatch in short_url_visits_counts (250 vs 500). Not counted as FP in claims against shlink_short_urls_n_plus_one because they are genuine separate findings (except seed mismatch)."
+}

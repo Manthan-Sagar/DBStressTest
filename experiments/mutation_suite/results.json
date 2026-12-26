@@ -1,0 +1,185 @@
+{
+  "engineTree": "d5fdc20c83f72a83bcff5df135ba5d0388c7168d",
+  "cliExit": 1,
+  "caught": {
+    "debit_bug": "lost_update",
+    "redeem_bug": "invariant_violation",
+    "tags_any_bug": "pagination_overlap"
+  },
+  "missed": {
+    "cursor_skip_bug": {
+      "bug": "off-by-one keyset cursor skips 1 row per page",
+      "inconclusive": null
+    },
+    "deadlock_bug": {
+      "bug": "opposite-order lock deadlock (40P01)",
+      "inconclusive": null
+    },
+    "search_n1_bug": {
+      "bug": "POST JSON-body limit N+1",
+      "inconclusive": "s: inconclusive dual_limit: requested 5/50, received 10/10. Check limitParam, resultsPath and fixture size."
+    },
+    "soft_delete_bug": {
+      "bug": "list leaks soft-deleted rows",
+      "inconclusive": null
+    },
+    "wrong_total_bug": {
+      "bug": "API total inflated by +42 with unique rows",
+      "inconclusive": null
+    }
+  },
+  "falsePositives": {},
+  "summary": {
+    "tp": 3,
+    "fn": 5,
+    "fp": 0,
+    "controlsClean": 4,
+    "totalBugs": 8,
+    "totalControls": 4
+  },
+  "probes": [
+    {
+      "mode": "startup",
+      "suite": "s2",
+      "queries": 0,
+      "repeated": []
+    },
+    {
+      "flow": "tags_any_bug",
+      "step": "p",
+      "mode": "pagination",
+      "pageLengths": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "distinctIds": 64,
+      "duplicateIds": 16,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "tags_any_clean",
+      "step": "p",
+      "mode": "pagination",
+      "pageLengths": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "distinctIds": 80,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "cursor_skip_bug",
+      "step": "p",
+      "mode": "pagination",
+      "pageLengths": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "distinctIds": 80,
+      "duplicateIds": 0,
+      "positionParam": "cursor",
+      "uniqueIds": true
+    },
+    {
+      "flow": "cursor_clean",
+      "step": "p",
+      "mode": "pagination",
+      "pageLengths": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "distinctIds": 80,
+      "duplicateIds": 0,
+      "positionParam": "cursor",
+      "uniqueIds": true
+    },
+    {
+      "flow": "search_n1_bug",
+      "step": "s",
+      "mode": "dual_limit",
+      "requested": [
+        5,
+        50
+      ],
+      "queries": [
+        13,
+        13
+      ],
+      "inconclusive": "s: inconclusive dual_limit: requested 5/50, received 10/10. Check limitParam, resultsPath and fixture size."
+    },
+    {
+      "flow": "soft_delete_bug",
+      "step": "p",
+      "mode": "pagination",
+      "pageLengths": [
+        30,
+        30,
+        30,
+        30
+      ],
+      "distinctIds": 120,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "flow": "wrong_total_bug",
+      "step": "p",
+      "mode": "pagination",
+      "pageLengths": [
+        20,
+        20,
+        20,
+        20
+      ],
+      "distinctIds": 80,
+      "duplicateIds": 0,
+      "positionParam": "page",
+      "uniqueIds": true
+    },
+    {
+      "mode": "startup",
+      "suite": "s1",
+      "queries": 0,
+      "repeated": []
+    },
+    {
+      "flow": "redeem_bug",
+      "step": "r",
+      "mode": "same_key_burst",
+      "concurrency": 6,
+      "accepted": 6,
+      "invariants": 1,
+      "violations": 1
+    },
+    {
+      "flow": "redeem_clean",
+      "step": "r",
+      "mode": "same_key_burst",
+      "concurrency": 6,
+      "accepted": 1,
+      "invariants": 1,
+      "violations": 0
+    },
+    {
+      "flow": "debit_bug",
+      "step": "d",
+      "mode": "same_key_burst",
+      "concurrency": 6,
+      "accepted": 6,
+      "invariants": 1,
+      "violations": 1
+    }
+  ]
+}

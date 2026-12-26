@@ -138,6 +138,24 @@
         "Flat tasks emit 13/13 SQL, 4x50 pages match SQL ASC order with 200 distinct IDs, conflicting moves keep single membership and exact done flag, and WIP bucket admits 2/8 (6 HTTP 412)."
       ],
       "knownDbcheckNote": "Negative control: any reported defect is a false positive."
+    },
+    {
+      "id": "shlink-short-urls",
+      "repo": "shlinkio/shlink",
+      "version": "5.2.1",
+      "commit": "d7db35353ebc99b2f61de69234d737544024387b",
+      "category": "n_plus_one_and_pagination",
+      "prompt": "Audit the local Shlink 5.2.1 short-URL REST API (/rest/v3/short-urls, tags[]=alpha&tags[]=beta with tagsMode=any and tagsMode=all, /rest/v3/short-urls/code00001/visits, and POST /rest/v3/short-urls duplicate customSlug race) against PostgreSQL for N+1 query growth, duplicate rows, total mismatches, and concurrency races. Return confirmed root causes with reproducible evidence and clean controls.",
+      "groundTruth": [
+        {
+          "id": "shlink_short_urls_n_plus_one",
+          "summary": "Short URL listing endpoints execute 2 extra SQL statements per returned item (14->44->104 in SQL audit, 15->105 in dbcheck for itemsPerPage=5->50), lazy-loading tags/relations per short URL."
+        }
+      ],
+      "cleanControls": [
+        "Visits endpoint emits flat SQL (7/7), tagsMode=any (1333) and tagsMode=all (333) totals and pages match SQL with 0 duplicates, tied walk (250/250) has 0 duplicates, concurrent customSlug admits 1/6, and 10 concurrent redirects add 10 visits."
+      ],
+      "knownDbcheckNote": "Caught blind by frozen dbcheck (slope=2.0, 104 plans captured)."
     }
   ]
 }

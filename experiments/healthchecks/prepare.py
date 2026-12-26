@@ -68,7 +68,7 @@ def prepare() -> None:
                     {
                         "id": "n_pings_matches_burst",
                         "sql": f"SELECT n_pings FROM api_check WHERE code = '{TARGET_CHECK_UUID}'",
-                        "expect": 20,
+                        "expect": "${accepted}",
                     },
                     {
                         "id": "stored_ping_rows_match_burst",
@@ -76,7 +76,7 @@ def prepare() -> None:
                             f"SELECT COUNT(*) FROM api_ping "
                             f"WHERE owner_id = (SELECT id FROM api_check WHERE code = '{TARGET_CHECK_UUID}')"
                         ),
-                        "expect": 20,
+                        "expect": "${accepted}",
                     },
                 ],
             },
@@ -141,6 +141,11 @@ def prepare() -> None:
                 ],
             },
         ]
+        from copy import deepcopy
+        pair = deepcopy(checks[0])
+        pair.update(id="two_pings", description="Two simultaneous pings")
+        pair["steps"][0]["attack"]["concurrency"] = 2
+        checks.append(pair)
         flows.write_text(
             json.dumps({"schemaHash": digest, "flows": checks}, indent=2) + "\n",
             encoding="utf-8",

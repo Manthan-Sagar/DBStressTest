@@ -102,6 +102,8 @@ async def _burst_trial(
             if code >= 500 or "40P01" in text or "40001" in text or "deadlock" in text.lower():
                 server_errors.append(f"HTTP {code}: {text}")
 
+        ctx["concurrency"] = concurrency
+        ctx["accepted"] = sum(200 <= status < 300 for status in statuses)
         violations = check_invariants(dsn, flow.invariants, ctx)
         if server_errors or any(c not in step.expect_status for c in statuses):
             raise RuntimeError(f"{path}: inconclusive burst, HTTP {statuses}, errors={server_errors[:2]}")
@@ -218,6 +220,7 @@ async def run_s1_concurrency(
     called_endpoints: list[tuple[str, str]],
     target_finding_id: str | None = None,
     pg_cfg: PostgresConfig | None = None,
+    probes: list[dict[str, Any]] | None = None,
 ) -> tuple[list[Finding], dict[str, EndpointMetric]]:
     findings: list[Finding] = []
     metrics: dict[str, EndpointMetric] = {}
@@ -236,6 +239,11 @@ async def run_s1_concurrency(
                 failed, detail = await _burst_trial(
                     base_url, dsn, flow, idx, step.attack.concurrency, called_endpoints
                 )
+                if probes is not None:
+                    probes.append({"flow": flow.id, "step": step.id, "mode": "same_key_burst",
+                                   "concurrency": step.attack.concurrency,
+                                   "accepted": sum(200 <= c < 300 for c in detail["statuses"]),
+                                   "invariants": len(flow.invariants), "violations": len(detail["violations"])})
                 lats = detail.get("latencies", [])
                 metrics[endpoint_key] = EndpointMetric(
                     p50Ms=_percentile(lats, 50),

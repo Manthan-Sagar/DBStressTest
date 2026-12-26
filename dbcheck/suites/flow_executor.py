@@ -158,17 +158,18 @@ def check_invariants(
                 cur.execute(stmt, ordered)
                 row = cur.fetchone()
                 actual = row[0] if row else None
+                expected = resolve_template(inv.expect, ctx)
                 # Compare numerically when possible so Decimal("0.00") == 0.
                 equal = False
-                if actual == inv.expect:
+                if actual == expected:
                     equal = True
                 else:
                     try:
-                        equal = float(actual) == float(inv.expect)  # type: ignore[arg-type]
+                        equal = float(actual) == float(expected)  # type: ignore[arg-type]
                     except (TypeError, ValueError):
                         equal = False
                 if not equal:
-                    violations.append((inv.id, actual, inv.expect))
+                    violations.append((inv.id, actual, expected))
     return violations
 
 

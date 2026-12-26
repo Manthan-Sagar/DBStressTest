@@ -258,6 +258,7 @@ def _execute_suites(
                             called_endpoints,
                             target_finding_id=target_finding_id,
                             pg_cfg=pg_cfg,
+                            probes=probes,
                         )
                     )
                     findings.extend(f_list)

@@ -140,7 +140,7 @@ def prepare() -> None:
                     {
                         "id": "all_accepted_messages_persisted",
                         "sql": "SELECT COUNT(*) FROM messages WHERE title = 'burst-probe'",
-                        "expect": 10,
+                        "expect": "${accepted}",
                     }
                 ],
             },
